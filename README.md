@@ -6,7 +6,8 @@ Gemini Live, interface liquid glass com HUD futurista, rosto 3D holográfico e m
 ## Rodar
 
 ```bash
-cd ~/Desktop/"projetos claude "/"jarvis 2"
+git clone <url-do-repositório> jarvis-2
+cd jarvis-2
 pip3 install -r requirements.txt
 python3 main.py
 ```
@@ -31,6 +32,9 @@ jarvis/
   voice/live.py          motor Gemini Live (mic → IA → alto-falante, ferramentas, reconexão)
   ui/                    janela principal, mini avatar, rosto 3D, tema glass
 plugins/                 coloque um .py aqui = função nova (veja _template.py)
+docs/                    protótipos da interface
+tools/make_app.py        gera o Jarvis.app para o Dock
+ios/                     app companheiro para iPhone (Xcode)
 ```
 
 ## Criar um plugin
