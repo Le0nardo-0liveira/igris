@@ -1,0 +1,29 @@
+# Jarvis 2 — fase 1 (base)
+PyQt6>=6.6,<7
+google-genai>=2.8,<3
+sounddevice>=0.4,<1
+numpy>=1.24,<3
+psutil>=5.9
+requests>=2.31
+pyobjc-framework-Cocoa>=10   # desfoque nativo do macOS (liquid glass)
+# fase 2 · Google (Gmail, Agenda)
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.0
+# fase 3 · mídia e pesquisa
+ddgs>=9
+youtube-transcript-api>=1.2
+# fase 4 · controle avançado (já estavam instalados)
+Pillow>=10
+opencv-python>=4.8           # webcam
+pyobjc-framework-Quartz>=10  # mouse/teclado e captura
+# gestos pela webcam
+mediapipe>=0.10
+# ouvido local: "hey Jarvis" e voz do dono
+openwakeword>=0.6
+onnxruntime>=1.17
+sherpa-onnx>=1.10
+# cérebro opcional do Telegram (Claude)
+anthropic>=2.17
+# fase 6 · QR code do painel web
+qrcode>=7
+matplotlib>=3.7

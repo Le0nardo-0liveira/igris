@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>Jarvis</title>
+<style>
+  :root { --bg:#05080d; --glass:rgba(255,255,255,.06); --line:rgba(255,255,255,.10);
+          --fg:#e8eef6; --dim:#8a96a8; --accent:#64d2ff; --ok:#5ef2c2; --warn:#ffb547; --bad:#ff5f57; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+              font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh;
+         background:radial-gradient(120% 60% at 50% -10%, rgba(100,210,255,.16), transparent 60%), var(--bg); }
+  header { padding:calc(env(safe-area-inset-top) + 10px) 16px 10px; display:flex; align-items:center; gap:12px;
+           border-bottom:1px solid var(--line); backdrop-filter:blur(20px); }
+  .orb { width:38px; height:38px; border-radius:50%; flex:none;
+         background:radial-gradient(circle at 35% 30%, #fff8, var(--accent) 45%, #0a3a52 100%);
+         box-shadow:0 0 18px var(--accent); transition:transform .2s, box-shadow .2s; }
+  .orb.off { filter:grayscale(1) brightness(.6); box-shadow:none; }
+  .orb.talk { animation:pulse .6s infinite alternate; }
+  @keyframes pulse { to { transform:scale(1.12); box-shadow:0 0 30px var(--accent); } }
+  h1 { font-size:17px; margin:0; letter-spacing:.08em; text-transform:uppercase; }
+  .sub { color:var(--dim); font-size:12.5px; }
+  .stats { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; }
+  main { flex:1; overflow-y:auto; padding:12px 12px 4px; display:flex; flex-direction:column; gap:8px; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 12px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:none; border:1px solid var(--line); background:var(--glass); color:var(--fg); border-radius:999px;
+          padding:8px 13px; font:inherit; font-size:13.5px; white-space:nowrap; }
+  .chip:active { transform:scale(.96); }
+  .chip.on { border-color:var(--accent); color:var(--accent); }
+  .msg { max-width:86%; padding:9px 13px; border-radius:16px; white-space:pre-wrap; word-wrap:break-word; }
+  .user { align-self:flex-end; background:rgba(100,210,255,.18); border-bottom-right-radius:5px; }
+  .assistant { align-self:flex-start; background:var(--glass); border:1px solid var(--line); border-bottom-left-radius:5px; }
+  .via { display:block; font-size:11px; color:var(--dim); margin-top:3px; }
+  .log { align-self:center; color:var(--dim); font-size:12px; text-align:center; }
+  .card { align-self:stretch; background:var(--glass); border:1px solid var(--line); border-radius:16px; padding:12px 14px; }
+  .card h3 { margin:0 0 6px; font-size:14px; color:var(--accent); }
+  .card img { width:100%; border-radius:10px; margin-top:6px; }
+  .card .body { white-space:pre-wrap; font-size:14px; overflow-x:auto; }
+  .card table { border-collapse:collapse; font-size:13px; }
+  .card td,.card th { border-bottom:1px solid var(--line); padding:3px 8px 3px 0; text-align:left; }
+  .confirm { align-self:stretch; border:1px solid var(--warn); background:rgba(255,181,71,.10); border-radius:16px; padding:12px 14px; }
+  .confirm .row { display:flex; gap:8px; margin-top:10px; }
+  .confirm button { flex:1; padding:10px; border-radius:12px; border:0; font:inherit; font-weight:600; }
+  .yes { background:var(--ok); color:#002a1d; } .no { background:rgba(255,255,255,.12); color:var(--fg); }
+  footer { padding:8px 10px calc(env(safe-area-inset-bottom) + 10px); border-top:1px solid var(--line);
+           display:flex; gap:8px; align-items:flex-end; backdrop-filter:blur(20px); }
+  textarea { flex:1; resize:none; max-height:120px; border-radius:18px; border:1px solid var(--line);
+             background:var(--glass); color:var(--fg); padding:10px 14px; font:inherit; outline:none; }
+  textarea:focus { border-color:var(--accent); }
+  .send { width:42px; height:42px; border-radius:50%; border:0; background:var(--accent); color:#00202e; font-size:19px; flex:none; }
+  .where { flex:none; height:42px; border-radius:21px; border:1px solid var(--line); background:var(--glass);
+           color:var(--dim); font:inherit; font-size:12px; padding:0 10px; }
+  .where.mac { color:var(--accent); border-color:var(--accent); }
+  .typing { align-self:flex-start; color:var(--dim); font-size:13px; }
+  #rem { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <div id="orb" class="orb off"></div>
+  <div>
+    <h1 id="name">Jarvis</h1>
+    <div class="sub" id="status">conectando…</div>
+  </div>
+  <div class="stats sub" id="stats"></div>
+</header>
+
+<div class="chips" id="chips"></div>
+<main id="feed"></main>
+
+<footer>
+  <button class="where" id="where" title="Quem responde">📱 aqui</button>
+  <textarea id="text" rows="1" placeholder="Pedir ao Jarvis…"></textarea>
+  <button class="send" id="send" aria-label="Enviar">➤</button>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const feedEl = $("#feed");
+let last = 0, st = {}, where = localStorage.where || "aqui", busy = false, typingEl = null;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// markdown bem simples (o texto já vem escapado: nada de HTML vindo de e-mail/site é executado)
+function md(src) {
+  const lines = esc(src).split("\n"); let out = [], table = [];
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>")
+                       .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
+  const flush = () => { if (table.length) { out.push("<table>" + table
+      .map(r => "<tr>" + r.replace(/^\||\|$/g, "").split("|").map(c => "<td>" + inline(c.trim()) + "</td>").join("") + "</tr>").join("") + "</table>"); table = []; } };
+  for (const l of lines) {
+    if (/^\s*\|.*\|\s*$/.test(l)) { if (!/^\s*\|[\s:|-]+\|\s*$/.test(l)) table.push(l.trim()); continue; }
+    flush();
+    if (/^#{1,3}\s/.test(l)) out.push("<b>" + inline(l.replace(/^#+\s/, "")) + "</b>");
+    else out.push(inline(l));
+  }
+  flush(); return out.join("\n");
+}
+
+function scroll() { feedEl.scrollTop = feedEl.scrollHeight; }
+
+function add(e) {
+  const near = feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 120;
+  let el;
+  if (e.type === "user" || e.type === "assistant") {
+    el = document.createElement("div"); el.className = "msg " + e.type;
+    el.innerHTML = md(e.text) + (e.via && e.via !== "voz" ? `<span class="via">${esc(e.via)}</span>` : "");
+  } else if (e.type === "board") {
+    el = document.createElement("div"); el.className = "card";
+    el.innerHTML = `<h3>${esc(e.title)}</h3>` + (e.text ? `<div class="body">${md(e.text)}</div>` : "")
+                 + (e.image ? `<img src="${esc(e.image)}" loading="lazy" alt="">` : "");
+  } else if (e.type === "log") {
+    el = document.createElement("div"); el.className = "log"; el.textContent = e.text;
+  } else if (e.type === "confirm") {
+    showConfirm(e.key, e.text); return;
+  } else if (e.type === "confirm_done") {
+    const c = document.getElementById("c-" + e.key); if (c) c.remove(); return;
+  } else if (e.type === "painel_done") {
+    if (pendingDone) { const f = pendingDone; pendingDone = null; f(); } return;
+  } else if (e.type === "state") {
+    st.engine = e.state; header(); return;
+  } else return;
+  feedEl.appendChild(el);
+  if (typingEl) feedEl.appendChild(typingEl);  // "pensando…" sempre por último
+  while (feedEl.children.length > 250) feedEl.firstChild.remove();
+  if (near || e.type === "user") scroll();
+}
+
+function showConfirm(key, text) {
+  if (document.getElementById("c-" + key)) return;
+  const el = document.createElement("div"); el.className = "confirm"; el.id = "c-" + key;
+  el.innerHTML = `⚠️ ${md(text)}<div class="row"><button class="yes">Confirmar</button><button class="no">Cancelar</button></div>`;
+  el.querySelector(".yes").onclick = () => answer(key, true);
+  el.querySelector(".no").onclick = () => answer(key, false);
+  feedEl.appendChild(el); scroll();
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  if (r.status === 401) { location.reload(); throw new Error("sem acesso"); }
+  return r.json();
+}
+async function answer(key, ok) { await api("/api/confirm", {key, ok}); const c = document.getElementById("c-" + key); if (c) c.remove(); }
+async function act(action, arg="") { const r = await api("/api/action", {action, arg}); if (r.error) add({type:"log", text:r.error}); refresh(); }
+
+const LABEL = {online:"online", conectando:"conectando…", offline:"offline", dormindo:"dormindo · diga “hey Jarvis”", sem_chave:"sem chave da IA"};
+function header() {
+  $("#name").textContent = st.name || "Jarvis";
+  $("#status").textContent = (LABEL[st.engine] || st.engine || "") + (st.muted ? " · mic mudo" : "");
+  const orb = $("#orb"); orb.className = "orb" + (st.engine === "online" ? "" : " off") + (st.speaking ? " talk" : "");
+  const s = st.system || {};
+  $("#stats").innerHTML = (s.battery != null ? `${s.plugged ? "⚡" : "🔋"} ${s.battery}%<br>` : "") + `CPU ${s.cpu ?? "-"}% · RAM ${s.ram ?? "-"}%`;
+}
+
+function chips() {
+  const c = []; const chip = (label, fn, on) => c.push({label, fn, on});
+  chip(st.muted ? "🎙 ligar mic" : "🔇 mutar mic", () => act(st.muted ? "unmute" : "mute"), st.muted);
+  chip("✋ parar fala", () => act("stop"));
+  chip("🖥 print", () => act("screenshot"));
+  if (st.has_spotify) { chip("⏯ música", () => act("spotify", "pause_play")); chip("⏭ próxima", () => act("spotify", "next")); }
+  chip(st.proactive ? "🤖 proativo: on" : "🤖 proativo: off", () => act("proactive", st.proactive ? "off" : "on"), st.proactive);
+  (st.routines || []).forEach(r => chip("⚡ " + r, () => act("routine", r)));
+  chip("🗒 lembretes", () => send("quais são meus lembretes?"));
+  chip("📅 agenda", () => send("o que tenho na agenda hoje?"));
+  chip("✨ nova conversa", () => { act("new_chat"); add({type:"log", text:"nova conversa"}); });
+  const box = $("#chips"); box.innerHTML = "";
+  c.forEach(x => { const b = document.createElement("button"); b.className = "chip" + (x.on ? " on" : ""); b.textContent = x.label; b.onclick = x.fn; box.appendChild(b); });
+}
+
+async function refresh() {
+  try { st = await api("/api/state"); header(); chips(); (st.pending || []).forEach(p => showConfirm(p.key, p.text)); } catch (e) {}
+}
+
+async function poll() {
+  while (true) {
+    try {
+      const r = await api("/api/feed?since=" + last);
+      for (const e of r.events) { last = Math.max(last, e.id); add(e); }
+    } catch (e) { $("#status").textContent = "sem conexão com o Mac…"; await new Promise(r => setTimeout(r, 3000)); }
+  }
+}
+
+async function send(text) {
+  text = (text ?? $("#text").value).trim(); if (!text || busy) return;
+  $("#text").value = ""; grow();
+  busy = true;
+  const t = document.createElement("div"); t.className = "typing"; t.textContent = where === "mac" ? "enviando ao Mac…" : "pensando…";
+  feedEl.appendChild(t); typingEl = t; scroll();
+  const done = () => { t.remove(); if (typingEl === t) typingEl = null; busy = false; clearTimeout(doneTimer); };
+  doneTimer = setTimeout(done, 200000);
+  try {
+    const r = await api("/api/chat", {text, where});
+    if (r.error) { add({type:"log", text:r.error}); done(); }
+    else if (where === "mac") done();   // no Mac a resposta é falada lá; o texto chega pelo feed
+    else pendingDone = done;            // "aqui": termina quando o feed trouxer painel_done
+  } catch (e) { add({type:"log", text:"falhou: " + e.message}); done(); }
+}
+let pendingDone = null, doneTimer = null;
+
+function grow() { const t = $("#text"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; }
+function setWhere(w) { where = localStorage.where = w; const b = $("#where"); b.textContent = w === "mac" ? "🖥 no Mac" : "📱 aqui"; b.className = "where" + (w === "mac" ? " mac" : ""); }
+
+$("#send").onclick = () => send();
+$("#text").addEventListener("input", grow);
+$("#text").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("#where").onclick = () => setWhere(where === "mac" ? "aqui" : "mac");
+setWhere(where);
+
+(async () => {
+  await refresh();
+  // histórico recente (sem esperar)
+  try { const r = await api("/api/feed?since=" + Math.max(0, (st.last_id || 0) - 40)); r.events.forEach(e => { last = Math.max(last, e.id); add(e); }); } catch (e) {}
+  last = Math.max(last, st.last_id || 0); scroll();
+  poll();
+  setInterval(refresh, 10000);
+})();
+if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>
