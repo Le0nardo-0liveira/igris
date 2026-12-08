@@ -5,7 +5,7 @@ whatsapp://send com o texto já escrito e aperta Enter só dentro do processo do
 Depois devolve o foco para o app que você estava usando.
 
 Permissões (uma vez): Ajustes do Sistema > Privacidade e Segurança >
-  Automação (Contatos e System Events) e Acessibilidade, para o Terminal/Python que roda o Jarvis.
+  Automação (Contatos e System Events) e Acessibilidade, para o Terminal/Python que roda o Igris.
 """
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ import time
 import unicodedata
 import urllib.parse
 
-from jarvis import confirm
-from jarvis.tools import tool
+from igris import confirm
+from igris.tools import tool
 
 
 def _osa(script: str, timeout: int = 20) -> str:
@@ -122,7 +122,7 @@ def whatsapp_send(contact, message):
         _osa('tell application "System Events" to tell process "WhatsApp" to key code 36')  # Enter
     except Exception:
         return {"error": "abri a conversa com o texto escrito, mas não consegui apertar Enter. Libere o "
-                         "Jarvis em Ajustes > Privacidade e Segurança > Acessibilidade."}
+                         "Igris em Ajustes > Privacidade e Segurança > Acessibilidade."}
     if previous and previous != "WhatsApp":
         time.sleep(0.6)
         try:

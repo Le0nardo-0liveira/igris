@@ -1,9 +1,9 @@
 """Modelo de plugin. Copie este arquivo, tire o "_" do nome e edite.
 
 Arquivos que começam com "_" são ignorados.
-Na próxima vez que o Jarvis abrir, ele já sabe usar a função nova.
+Na próxima vez que o Igris abrir, ele já sabe usar a função nova.
 """
-from jarvis.tools import tool
+from igris.tools import tool
 
 
 @tool(

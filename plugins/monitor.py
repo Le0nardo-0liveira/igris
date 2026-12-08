@@ -1,6 +1,6 @@
-"""Monitor de assuntos: o Jarvis vigia notícias de um tema e avisa quando sai algo novo.
+"""Monitor de assuntos: o Igris vigia notícias de um tema e avisa quando sai algo novo.
 
-Salvo em data/monitors.json. Checa a cada `every_hours` (padrão 3 h) enquanto o Jarvis está aberto.
+Salvo em data/monitors.json. Checa a cada `every_hours` (padrão 3 h) enquanto o Igris está aberto.
 """
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ import threading
 import time
 import uuid
 
-from jarvis import board, runtime
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, runtime
+from igris.paths import DATA
+from igris.tools import tool
 
 FILE = DATA / "monitors.json"
 _lock = threading.Lock()
@@ -47,7 +47,7 @@ def _check(mon: dict, announce: bool = True) -> list[dict]:
         board.show(f"🔔 Novidades · {mon['topic']}", md, kind="monitor")
         try:
             t = f"{len(new)} novidade(s) sobre {mon['topic']}".replace('"', "")
-            subprocess.run(["osascript", "-e", f'display notification "{t}" with title "Jarvis · Monitor"'],
+            subprocess.run(["osascript", "-e", f'display notification "{t}" with title "Igris · Monitor"'],
                            capture_output=True, timeout=10)
         except Exception:
             pass
@@ -58,7 +58,7 @@ def _check(mon: dict, announce: bool = True) -> list[dict]:
 
 
 def _loop() -> None:
-    time.sleep(60)  # deixa o Jarvis terminar de abrir
+    time.sleep(60)  # deixa o Igris terminar de abrir
     while True:
         try:
             with _lock:
@@ -80,7 +80,7 @@ def _loop() -> None:
         time.sleep(300)
 
 
-@tool(description="Gerencia o monitor de assuntos: o Jarvis vigia notícias de um tema e avisa quando "
+@tool(description="Gerencia o monitor de assuntos: o Igris vigia notícias de um tema e avisa quando "
                   "sai algo novo. action: add (vigiar tema), list, remove (pelo tema ou id), check (ver agora).",
       params={"action": "string[add|list|remove|check]: o que fazer",
               "topic": "string?: tema (ex.: 'Oruam', 'preço do bitcoin', 'vestibular USP')",

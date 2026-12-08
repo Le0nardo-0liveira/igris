@@ -2,8 +2,8 @@
 painel (QR code / ligar / desligar), IA local (status) e voz ElevenLabs (vozes)."""
 from __future__ import annotations
 
-from jarvis import board, settings
-from jarvis.tools import tool
+from igris import board, settings
+from igris.tools import tool
 
 
 def _ui(fn) -> None:
@@ -15,14 +15,14 @@ def _ui(fn) -> None:
         fn()
 
 
-@tool(description="Painel web do Jarvis para abrir no celular/tablet/outro PC na mesma rede Wi-Fi "
+@tool(description="Painel web do Igris para abrir no celular/tablet/outro PC na mesma rede Wi-Fi "
                   "(chat, quadro ao vivo, confirmações, atalhos). 'qr' mostra o QR code para escanear; "
                   "'novo_token' desconecta todos os aparelhos.",
       params={"action": "string[status|on|off|qr|novo_token]: o que fazer"},
       confirm=lambda a: "Trocar o token do painel? Todos os aparelhos conectados perdem o acesso."
       if a.get("action") == "novo_token" else None)
 def web_dashboard(action="status"):
-    from jarvis import web
+    from igris import web
     if action in ("on", "qr") and not settings.get("web_enabled"):
         settings.update(web_enabled=True)
         _ui(web.apply_settings)
@@ -43,11 +43,11 @@ def web_dashboard(action="status"):
 
 
 @tool(description="IA local (Ollama / LM Studio): ver se está rodando e quais modelos tem, ou trocar o modelo. "
-                  "Use 'usar' para o Jarvis pensar só com a IA local, 'gemini' para voltar.",
+                  "Use 'usar' para o Igris pensar só com a IA local, 'gemini' para voltar.",
       params={"action": "string[status|modelo|usar|gemini]: o que fazer",
               "model": "string?: nome do modelo para action=modelo"})
 def local_ai(action="status", model=""):
-    from jarvis import agent_local, runtime
+    from igris import agent_local, runtime
     if action == "modelo" and model:
         settings.update(local_model=model)
     elif action == "usar":
@@ -66,14 +66,14 @@ def local_ai(action="status", model=""):
             "cerebro_atual": settings.get("brain"), "plano_b_quando_gemini_sem_cota": bool(settings.get("local_fallback"))}
 
 
-@tool(description="Voz do Jarvis: trocar o motor da fala (gemini = voz nativa ao vivo, mac = voz do macOS, "
+@tool(description="Voz do Igris: trocar o motor da fala (gemini = voz nativa ao vivo, mac = voz do macOS, "
                   "elevenlabs = voz realista) ou listar/escolher vozes da ElevenLabs.",
       params={"action": "string[status|motor|vozes|escolher]: o que fazer",
               "engine": "string[gemini|mac|elevenlabs]?: para action=motor",
               "voice": "string?: nome ou id da voz da ElevenLabs, para action=escolher"})
 def voice_engine(action="status", engine="", voice=""):
-    from jarvis import runtime
-    from jarvis.voice import tts
+    from igris import runtime
+    from igris.voice import tts
     if action == "motor" and engine:
         if engine == "elevenlabs" and not tts.el_key():
             return {"error": "falta a chave da ElevenLabs em Ajustes › Voz e áudio"}

@@ -8,8 +8,8 @@ from datetime import datetime
 
 import requests
 
-from jarvis import board, settings
-from jarvis.tools import tool
+from igris import board, settings
+from igris.tools import tool
 
 _CODES = {
     0: "céu limpo", 1: "quase limpo", 2: "parcialmente nublado", 3: "nublado",

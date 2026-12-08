@@ -1,4 +1,4 @@
-"""Gráficos, painéis e tabelas bonitos no quadro (e na ilha), no estilo HUD do Jarvis.
+"""Gráficos, painéis e tabelas bonitos no quadro (e na ilha), no estilo HUD do Igris.
 
 Três ferramentas:
 - grafico: linha, área, barras, barras_h (ranking), empilhado, rosca, pizza, dispersão;
@@ -14,8 +14,8 @@ import math
 import operator
 import re
 
-from jarvis import board, charts
-from jarvis.tools import tool
+from igris import board, charts
+from igris.tools import tool
 
 
 def _json(raw, default):

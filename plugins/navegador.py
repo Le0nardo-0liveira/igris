@@ -13,8 +13,8 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from jarvis import board, confirm
-from jarvis.tools import tool
+from igris import board, confirm
+from igris.tools import tool
 
 _CHROMIUM = ("Google Chrome", "Brave Browser", "Microsoft Edge", "Arc")
 _ALL = _CHROMIUM + ("Safari",)
@@ -74,7 +74,7 @@ def _js(app: str, code: str) -> str:
         msg = str(e)
         if "JavaScript" in msg or "-1743" in msg or "Apple Events" in msg or "Eventos Apple" in msg:
             help_ = JS_HELP["Safari"] if app == "Safari" else JS_HELP["chromium"].format(app=app)
-            raise RuntimeError(f"o {app} não deixa o Jarvis controlar a página ainda. {help_}") from e
+            raise RuntimeError(f"o {app} não deixa o Igris controlar a página ainda. {help_}") from e
         if "window" in msg.lower() or "-1719" in msg or "-1728" in msg:
             raise RuntimeError(f"não há janela aberta no {app}. Use action 'open' primeiro.") from e
         raise

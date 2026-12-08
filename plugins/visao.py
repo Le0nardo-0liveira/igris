@@ -1,8 +1,8 @@
-"""screen_process: o Jarvis olha a tela ou a webcam e responde sobre o que vê (Gemini vision)."""
+"""screen_process: o Igris olha a tela ou a webcam e responde sobre o que vê (Gemini vision)."""
 from __future__ import annotations
 
-from jarvis import ai, board, screen
-from jarvis.tools import tool
+from igris import ai, board, screen
+from igris.tools import tool
 
 _DEFAULT = {
     "screen": "Esta é a tela do Mac do usuário. Diga em português, de forma curta, o que está aberto e o que "

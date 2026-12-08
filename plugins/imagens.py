@@ -1,4 +1,4 @@
-"""Mostrar imagens da internet no quadro: "Jarvis, me mostra uma foto dos Alpes".
+"""Mostrar imagens da internet no quadro: "Igris, me mostra uma foto dos Alpes".
 
 Busca no DuckDuckGo Imagens (pacote ddgs, já usado na pesquisa), baixa as melhores em
 data/cache/imagens/ e mostra a primeira grande no quadro; as outras ficam nas miniaturas.
@@ -12,9 +12,9 @@ from urllib.parse import urlparse
 
 import requests
 
-from jarvis import board
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board
+from igris.paths import DATA
+from igris.tools import tool
 
 CACHE = DATA / "cache" / "imagens"
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_6) AppleWebKit/605.1.15 "

@@ -10,8 +10,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from jarvis import board
-from jarvis.tools import tool
+from igris import board
+from igris.tools import tool
 
 # coisas que nem com confirmação valem o risco de vir de um vídeo/página
 _BLOCK = [r"\brm\s+-[a-z]*r[a-z]*f?\s+(/|~|\$HOME)\s*($|;|&)", r"\bsudo\b", r"\bmkfs\b", r"\bdd\s+if=",

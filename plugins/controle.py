@@ -1,7 +1,7 @@
 """computer_control: mouse e teclado, de forma conservadora.
 
 O alvo do clique é achado pela visão (print da tela → Gemini devolve a caixa do elemento).
-O Jarvis marca o alvo no quadro e pede confirmação sempre que o clique não for óbvio
+O Igris marca o alvo no quadro e pede confirmação sempre que o clique não for óbvio
 (alvo incerto, ambíguo ou com cara de ação sensível como enviar/comprar/apagar).
 """
 from __future__ import annotations
@@ -14,9 +14,9 @@ import unicodedata
 
 from PIL import ImageDraw
 
-from jarvis import ai, board, confirm, screen
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import ai, board, confirm, screen
+from igris.paths import DATA
+from igris.tools import tool
 
 _RISKY = ("enviar", "send", "comprar", "buy", "pagar", "pay", "finalizar", "checkout", "apagar", "excluir",
           "deletar", "delete", "remover", "remove", "confirmar", "confirm", "aceitar", "accept", "permitir",

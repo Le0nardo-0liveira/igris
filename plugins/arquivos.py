@@ -13,8 +13,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from jarvis import board, undo
-from jarvis.tools import tool
+from igris import board, undo
+from igris.tools import tool
 
 HOME = Path.home()
 _ALIASES = {

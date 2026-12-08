@@ -1,7 +1,7 @@
-"""Lembretes com hora: o Jarvis avisa por voz, no quadro e com notificação do macOS.
+"""Lembretes com hora: o Igris avisa por voz, no quadro e com notificação do macOS.
 
-Ficam salvos em data/reminders.json, então sobrevivem a reiniciar o Jarvis.
-Se o Jarvis estava fechado na hora, avisa assim que abrir (até 12 h de atraso).
+Ficam salvos em data/reminders.json, então sobrevivem a reiniciar o Igris.
+Se o Igris estava fechado na hora, avisa assim que abrir (até 12 h de atraso).
 """
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ import time
 import uuid
 from datetime import datetime, timedelta
 
-from jarvis import board, runtime, undo
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, runtime, undo
+from igris.paths import DATA
+from igris.tools import tool
 
 FILE = DATA / "reminders.json"
 _lock = threading.Lock()
@@ -49,7 +49,7 @@ def _human(ts: float) -> str:
 def _notify(text: str) -> None:
     safe = text.replace("\\", "\\\\").replace('"', '\\"')
     subprocess.run(["osascript", "-e",
-                    f'display notification "{safe}" with title "Jarvis · Lembrete" sound name "Glass"'],
+                    f'display notification "{safe}" with title "Igris · Lembrete" sound name "Glass"'],
                    capture_output=True, timeout=10)
 
 
@@ -62,13 +62,13 @@ def _fire(item: dict, late_min: int) -> None:
     except Exception:
         pass
     try:  # também no celular, se o Telegram estiver ligado
-        from jarvis import telegram
+        from igris import telegram
         telegram.notify(f"⏰ Lembrete: {text}")
     except Exception:
         pass
     eng = runtime.engine
     if eng is not None:
-        extra = f" (atrasado {late_min} minutos, o Jarvis estava fechado)" if late_min > 2 else ""
+        extra = f" (atrasado {late_min} minutos, o Igris estava fechado)" if late_min > 2 else ""
         eng.send_text(f"[LEMBRETE DISPARADO AGORA{extra}] Avise o usuário em voz, curto e natural: {text}")
 
 
@@ -127,7 +127,7 @@ def _when(at: str, in_minutes) -> float:
     return d.timestamp()
 
 
-@tool(description="Cria um lembrete com hora. O Jarvis avisa por voz, no quadro e com notificação. "
+@tool(description="Cria um lembrete com hora. O Igris avisa por voz, no quadro e com notificação. "
                   "Use 'in_minutes' para 'daqui a X minutos' ou 'at' para uma hora/data.",
       params={"text": "string: do que lembrar (ex.: tomar remédio)",
               "at": "string?: quando: HH:MM (hoje/amanhã) ou AAAA-MM-DDTHH:MM",

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import requests
 
-from jarvis import board, undo
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, undo
+from igris.paths import DATA
+from igris.tools import tool
 
 DESKTOP = Path.home() / "Desktop"
 ARCHIVE = Path.home() / "Documents" / "Mesa arquivada"
@@ -131,7 +131,7 @@ def _wallpaper_file(image: str) -> Path:
         dst = WALLS / f"{name}_{time.strftime('%Y%m%d_%H%M%S')}{ext}"
         dst.write_bytes(r.content)
         return dst
-    from jarvis import ai  # descrição: gera a imagem
+    from igris import ai  # descrição: gera a imagem
     gen = ai.generate_image(f"Papel de parede de computador em alta resolução, paisagem 16:9, sem texto: {s}")
     dst = WALLS / gen.name
     shutil.copy2(gen, dst)

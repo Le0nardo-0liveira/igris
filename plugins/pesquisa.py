@@ -5,8 +5,8 @@ import subprocess
 import urllib.parse
 from datetime import date
 
-from jarvis import ai, board
-from jarvis.tools import tool
+from igris import ai, board
+from igris.tools import tool
 
 
 def _sources_md(sources: list[dict]) -> str:

@@ -1,9 +1,9 @@
 """Painel de diagnóstico por voz: "mostra o diagnóstico", "deu algum erro?"."""
-from jarvis import board, diag
-from jarvis.tools import tool
+from igris import board, diag
+from igris.tools import tool
 
 
-@tool(description="Mostra o diagnóstico do Jarvis: quais ferramentas foram usadas, quanto demoraram, "
+@tool(description="Mostra o diagnóstico do Igris: quais ferramentas foram usadas, quanto demoraram, "
                   "erros recentes e chamadas/limite de cota da IA. Use quando o usuário perguntar se deu erro, "
                   "por que algo falhou, ou pedir diagnóstico/status/log.")
 def diagnostics():

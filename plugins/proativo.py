@@ -1,4 +1,4 @@
-"""Modo proativo: o Jarvis fala sozinho quando faz sentido.
+"""Modo proativo: o Igris fala sozinho quando faz sentido.
 
 - Bom dia: no primeiro uso depois do horário do resumo (padrão 08:00, até 13h), resume o dia:
   agenda de hoje, lembretes, e-mails não lidos e clima.
@@ -21,9 +21,9 @@ import threading
 import time
 from datetime import datetime, timedelta
 
-from jarvis import board, channel, diag, runtime, settings
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, channel, diag, runtime, settings
+from igris.paths import DATA
+from igris.tools import tool
 
 FILE = DATA / "proactive.json"
 TICK = 30
@@ -93,7 +93,7 @@ def _recording_meeting() -> bool:
 # ── entregar o aviso ─────────────────────────────────────────────────────────
 def _telegram_ready() -> bool:
     try:
-        from jarvis import telegram
+        from igris import telegram
         return bool(telegram._bot and telegram._bot.running and int(settings.get("telegram_owner_id") or 0))
     except Exception:
         return False
@@ -103,7 +103,7 @@ def _to_phone(instruction: str = "", text: str = "") -> bool:
     """Manda para o celular: texto pronto, ou pede ao agente para montar a mensagem (usa ferramentas)."""
     if not _telegram_ready():
         return False
-    from jarvis import agent, telegram
+    from igris import agent, telegram
     if not text:
         hooks = {"confirm": lambda q, timeout: False,          # nada sensível sem você ver
                  "board": lambda *a: None}
@@ -261,7 +261,7 @@ def _welcome_back() -> None:
 
 
 def _loop() -> None:
-    time.sleep(45)  # deixa o Jarvis terminar de abrir
+    time.sleep(45)  # deixa o Igris terminar de abrir
     while True:
         try:
             if settings.get("proactive"):
@@ -273,7 +273,7 @@ def _loop() -> None:
         time.sleep(TICK)
 
 
-@tool(description="Modo proativo (o Jarvis puxa assunto sozinho: resumo do dia de manhã, aviso antes de "
+@tool(description="Modo proativo (o Igris puxa assunto sozinho: resumo do dia de manhã, aviso antes de "
                   "compromissos, sugestão de pausa, boa noite; longe do Mac manda no Telegram). "
                   "Ver, ligar, desligar, ajustar horários ou dar o resumo do dia agora.",
       params={"action": "string[status|on|off|set|briefing]: o que fazer",

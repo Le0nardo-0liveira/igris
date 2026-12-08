@@ -1,4 +1,4 @@
-# Jarvis 2
+# Igris 2
 
 Assistente pessoal de voz para macOS, feito do zero. Conversa em tempo real com o
 Gemini Live, interface liquid glass com HUD futurista, rosto 3D holográfico e mini avatar flutuante.
@@ -6,8 +6,8 @@ Gemini Live, interface liquid glass com HUD futurista, rosto 3D holográfico e m
 ## Rodar
 
 ```bash
-git clone <url-do-repositório> jarvis-2
-cd jarvis-2
+git clone <url-do-repositório> igris-2
+cd igris-2
 pip3 install -r requirements.txt
 python3 main.py
 ```
@@ -20,7 +20,7 @@ A chave do Gemini fica em `data/settings.json` (aba **Ajustes**). Essa pasta nã
 
 ```
 main.py                  ponto de entrada
-jarvis/
+igris/
   app.py                 liga tudo
   settings.py            configurações (data/settings.json)
   memory.py              memória de longo prazo (SQLite)
@@ -33,14 +33,14 @@ jarvis/
   ui/                    janela principal, mini avatar, rosto 3D, tema glass
 plugins/                 coloque um .py aqui = função nova (veja _template.py)
 docs/                    protótipos da interface
-tools/make_app.py        gera o Jarvis.app para o Dock
+tools/make_app.py        gera o Igris.app para o Dock
 ios/                     app companheiro para iPhone (Xcode)
 ```
 
 ## Criar um plugin
 
 ```python
-from jarvis.tools import tool
+from igris.tools import tool
 
 @tool(description="Quando usar isso.", params={"cidade": "string: nome da cidade"},
       confirm="Fazer isso em {cidade}?")   # opcional: pede confirmação na tela
@@ -63,19 +63,19 @@ def minha_funcao(cidade):
   marcado no quadro e com confirmação quando não é óbvio), alertas do sistema por voz (`system_alerts`, data/alerts.json).
   Permissões: **Acessibilidade** (mouse/teclado), **Gravação de Tela** (ver a tela), **Câmera** (webcam) e, no navegador,
   *Permitir JavaScript de Eventos Apple* (Chrome: Visualizar › Desenvolvedor; Safari: menu Desenvolvedor).
-- [x] **Gestos pela webcam** (`jarvis/gestures.py`, MediaPipe Hand Landmarker em `assets/hand_landmarker.task`):
+- [x] **Gestos pela webcam** (`igris/gestures.py`, MediaPipe Hand Landmarker em `assets/hand_landmarker.task`):
   punho pausa o Spotify, abrir a mão volta a tocar, indicador + médio juntos passam
-  para a próxima música, dedo do meio faz o Jarvis parar de falar. Botão **✋ GESTOS** no HUD, opção em Ajustes › Sistema
+  para a próxima música, dedo do meio faz o Igris parar de falar. Botão **✋ GESTOS** no HUD, opção em Ajustes › Sistema
   ou por voz ("desliga os gestos"). Desligado, a câmera é solta. Precisa da permissão de **Câmera**.
 - [x] **Ideias do GitHub (dez/2026):**
-  - **Diagnóstico** (`jarvis/diag.py`, ⌘D ou "mostra o diagnóstico"): cada ferramenta usada (tempo, erro, canal),
+  - **Diagnóstico** (`igris/diag.py`, ⌘D ou "mostra o diagnóstico"): cada ferramenta usada (tempo, erro, canal),
     chamadas à IA por tipo e erros 429 de cota. Log em `data/diag.jsonl`.
-  - **"Hey Jarvis" offline** (`jarvis/voice/listen.py`, openWakeWord): Ajustes › Ouvido. Dormindo, não conecta ao
-    Gemini (não gasta cota); acorda com "hey Jarvis" ou texto digitado e volta a dormir após N s sem conversa.
+  - **"Hey Igris" offline** (`igris/voice/listen.py`, openWakeWord): Ajustes › Ouvido. Dormindo, não conecta ao
+    Gemini (não gasta cota); acorda com "hey Igris" ou texto digitado e volta a dormir após N s sem conversa.
   - **Só obedecer à sua voz** (sherpa-onnx + modelo wespeaker CAM++ em `data/models/`): Ajustes › Ouvido ›
     *Cadastrar minha voz* (lê 3 frases, ~20 s). Cada fala é conferida no começo (~1 s); voz de outra pessoa/TV é
     ignorada. "Rigor da voz" ajusta o limiar. Perfil em `data/voice/owner.npy`.
-  - **Telegram** (`jarvis/telegram.py` + `jarvis/agent.py`): crie um bot no @BotFather, cole o token em Ajustes ›
+  - **Telegram** (`igris/telegram.py` + `igris/agent.py`): crie um bot no @BotFather, cole o token em Ajustes ›
     Celular, ligue, mande `/start` e aprove na tela do Mac. Texto, áudio, foto e arquivo; ações sensíveis pedem
     botão no celular; lembretes chegam lá também. `/print`, `/status`, `/nova`, `/ajuda`.
   - **Reuniões** (`plugins/reunioes.py`): "grava a reunião" / "para a gravação" → transcrição, resumo, decisões e
@@ -83,15 +83,15 @@ def minha_funcao(cidade):
     use um dispositivo agregado (BlackHole + mic) em Ajustes › Reuniões.
 - [ ] **Fase 5 · Arquivos e código:** converter arquivos (pdf→word, imagens), code_helper, dev_agent
 - [x] **Fase 6 · Extras:**
-  - **Painel web na rede** (`jarvis/web.py` + `jarvis/web_static/`): Ajustes › Painel web (ou "mostra o painel web")
+  - **Painel web na rede** (`igris/web.py` + `igris/web_static/`): Ajustes › Painel web (ou "mostra o painel web")
     → QR code no quadro. Abre no celular/tablet/outro PC do mesmo Wi-Fi: chat (responde ali ou fala no Mac),
     quadro ao vivo, confirmações com botão, atalhos (mic, parar fala, print, Spotify, rotinas, proativo).
     "Adicionar à Tela de Início" vira app. Só IPs da rede local + token secreto (cookie); "Trocar token" desconecta todos.
   - **Modo proativo** (`plugins/proativo.py`): resumo do dia de manhã, aviso X min antes dos compromissos (com link),
     sugestão de pausa, boa noite. Horário silencioso. Longe do Mac → Telegram; sem Telegram → conta quando você volta.
-  - **Voz ElevenLabs** (`jarvis/voice/tts.py`): Ajustes › Voz e áudio › Motor da fala (Gemini ao vivo · voz do Mac ·
+  - **Voz ElevenLabs** (`igris/voice/tts.py`): Ajustes › Voz e áudio › Motor da fala (Gemini ao vivo · voz do Mac ·
     ElevenLabs). Mac/ElevenLabs = ouve, pensa em texto e fala com a voz escolhida (streaming). Sem crédito → voz do Mac.
-  - **IA local** (`jarvis/agent_local.py`, Ollama/LM Studio pela API compatível com OpenAI): cérebro "IA local" ou
+  - **IA local** (`igris/agent_local.py`, Ollama/LM Studio pela API compatível com OpenAI): cérebro "IA local" ou
     plano B automático quando a cota do Gemini acaba (voz, Telegram, painel e pesquisas). Ollama:
     `brew install ollama && ollama pull qwen3:8b`. Use um modelo com tool calling (qwen3, llama3.1…).
 
@@ -102,7 +102,7 @@ def minha_funcao(cidade):
 
 ## App (abrir com um clique)
 
-`python3 tools/make_app.py` cria `/Applications/Jarvis.app` (app do Automator com o ícone do rosto). Ele abre o Jarvis
-em segundo plano (log em `data/jarvis.log`) e não abre duas cópias. Rode de novo se mudar a pasta do projeto.
-Na primeira vez o macOS pede o Microfone para o app **Jarvis**; Acessibilidade e Gravação de Tela também precisam
-ser dadas ao **Jarvis** (não mais ao Terminal) quando abrir por ele.
+`python3 tools/make_app.py` cria `/Applications/Igris.app` (app do Automator com o ícone do rosto). Ele abre o Igris
+em segundo plano (log em `data/igris.log`) e não abre duas cópias. Rode de novo se mudar a pasta do projeto.
+Na primeira vez o macOS pede o Microfone para o app **Igris**; Acessibilidade e Gravação de Tela também precisam
+ser dadas ao **Igris** (não mais ao Terminal) quando abrir por ele.

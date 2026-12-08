@@ -6,7 +6,7 @@ Ficam em data/routines.json. Cada rotina é uma lista de passos:
   {"musica": "tocar"}               dá play no Spotify
   {"musica": "Oruam"}               busca e toca no Spotify (artista, música, playlist…)
   {"volume": 40}                    volume do Mac
-  {"dizer": "Bora codar!"}          frase que o Jarvis fala no fim
+  {"dizer": "Bora codar!"}          frase que o Igris fala no fim
 """
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ import subprocess
 import time
 import unicodedata
 
-from jarvis import board
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board
+from igris.paths import DATA
+from igris.tools import tool
 
 FILE = DATA / "routines.json"
 DEFAULT = {
@@ -70,7 +70,7 @@ def _running(app: str) -> bool:
 
 def _step(kind: str, value, state: dict) -> str:
     if kind == "abrir":
-        from jarvis.skills.mac import open_app
+        from igris.skills.mac import open_app
         r = open_app(str(value))
         if r.get("error"):
             raise RuntimeError(r["error"])

@@ -1,6 +1,6 @@
 """Notícias de hoje (RSS do g1) com foto, mostradas em cartões no quadro e na ilha.
 
-"Jarvis, quais são as notícias de hoje?" → manchetes com foto, editoria, resumo,
+"Igris, quais são as notícias de hoje?" → manchetes com foto, editoria, resumo,
 botões "Próxima notícia" / "Pular notícias" e miniaturas. Cache de 10 min.
 """
 from __future__ import annotations
@@ -15,9 +15,9 @@ from urllib.parse import urlparse
 
 import requests
 
-from jarvis import board
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board
+from igris.paths import DATA
+from igris.tools import tool
 
 FEEDS = {
     "geral": "https://g1.globo.com/rss/g1/",
@@ -31,7 +31,7 @@ FEEDS = {
 _NAMES = {"economia": "Economia", "politica": "Política", "mundo": "Mundo", "tecnologia": "Tecnologia",
           "ciencia-e-saude": "Ciência e saúde", "pop-arte": "Pop & Arte", "educacao": "Educação",
           "saude": "Saúde", "meio-ambiente": "Meio ambiente", "carros": "Carros", "turismo-e-viagem": "Turismo"}
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh) Jarvis"}
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh) Igris"}
 CACHE = DATA / "cache" / "noticias"
 CACHE_S = 10 * 60
 _cache: dict = {}

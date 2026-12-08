@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from jarvis import board, undo
-from jarvis.google_auth import ACCOUNTS, account_name, service
-from jarvis.tools import tool
+from igris import board, undo
+from igris.google_auth import ACCOUNTS, account_name, service
+from igris.tools import tool
 
 SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 _ACC = "string[pessoal|faculdade]?: conta do Google (padrão: pessoal)"

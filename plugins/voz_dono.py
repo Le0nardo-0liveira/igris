@@ -1,8 +1,8 @@
 """Reconhecer a voz do dono: cadastrar, testar, ligar/desligar o bloqueio por voz."""
 import threading
 
-from jarvis import runtime, settings
-from jarvis.tools import tool
+from igris import runtime, settings
+from igris.tools import tool
 
 
 @tool(description="Gerencia o reconhecimento da voz do dono (só obedecer à voz do usuário). "
@@ -14,14 +14,14 @@ def voice_profile(action="status"):
     eng = runtime.engine
     spk = eng.speaker if eng else None
     if action == "cadastrar":
-        from jarvis.voice import enroll
+        from igris.voice import enroll
         threading.Thread(target=lambda: _safe(enroll.enroll), daemon=True).start()
         return {"status": "gravando", "detail": "Diga ao usuário para ler as 3 frases do quadro (6 s cada) e "
                 "depois ficar em silêncio. Não fale enquanto ele lê."}
     if action == "testar":
         if not (spk and spk.enrolled):
             return {"error": "ainda não tem voz cadastrada"}
-        from jarvis.voice import enroll
+        from igris.voice import enroll
         sc = enroll.test()
         thr = float(settings.get("voice_threshold") or 0.5)
         return {"similaridade": round(sc, 2), "limiar": thr, "reconheceu": sc >= thr}
@@ -40,15 +40,15 @@ def voice_profile(action="status"):
 
 
 def _safe(fn):
-    from jarvis.bus import bus
+    from igris.bus import bus
     try:
         fn()
     except Exception as e:
         bus.log.emit(f"Cadastro de voz falhou: {e}")
 
 
-@tool(description="Liga ou desliga o modo palavra de ativação ('hey Jarvis'): quando ligado, o Jarvis fica "
-                  "dormindo (sem gastar cota) e só acorda ao ouvir 'hey Jarvis'; volta a dormir após um tempo "
+@tool(description="Liga ou desliga o modo palavra de ativação ('hey Igris'): quando ligado, o Igris fica "
+                  "dormindo (sem gastar cota) e só acorda ao ouvir 'hey Igris'; volta a dormir após um tempo "
                   "sem conversa. dormir: dorme agora.",
       params={"action": "string[ligar|desligar|dormir|status]: o que fazer",
               "timeout": "integer?: segundos sem conversa até dormir (padrão 30)"})
@@ -63,7 +63,7 @@ def wake_word(action="status", timeout=None):
             if action == "dormir":
                 threading.Timer(2.5, eng.go_sleep_now).start()
         return {"status": "ok", "detail": "Diga só uma frase curta de despedida." if action == "dormir"
-                else "Modo palavra de ativação ligado. Explique: diga 'hey Jarvis' para me chamar."}
+                else "Modo palavra de ativação ligado. Explique: diga 'hey Igris' para me chamar."}
     if action == "desligar":
         settings.update(wake_word=False)
         return {"status": "ok", "detail": "Agora ouço o tempo todo."}

@@ -12,9 +12,9 @@ import time
 
 import psutil
 
-from jarvis import board, runtime
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, runtime
+from igris.paths import DATA
+from igris.tools import tool
 
 FILE = DATA / "alerts.json"
 DEFAULTS = {"enabled": True, "battery": 20, "disk_gb": 10, "cpu": 90, "ram": 92}
@@ -91,7 +91,7 @@ def _speak(msg: str) -> None:
     board.show("⚠️ Alerta do sistema", f"## {msg}", kind="status")
     try:
         safe = msg.replace("\\", "\\\\").replace('"', '\\"')
-        subprocess.run(["osascript", "-e", f'display notification "{safe}" with title "Jarvis · Sistema" sound name "Funk"'],
+        subprocess.run(["osascript", "-e", f'display notification "{safe}" with title "Igris · Sistema" sound name "Funk"'],
                        capture_output=True, timeout=10)
     except Exception:
         pass
@@ -103,7 +103,7 @@ def _speak(msg: str) -> None:
 def _loop() -> None:
     state = new_state()
     psutil.cpu_percent(interval=None)  # primeira leitura de CPU é sempre 0
-    time.sleep(60)  # deixa o Jarvis terminar de abrir
+    time.sleep(60)  # deixa o Igris terminar de abrir
     while True:
         try:
             cfg = load_cfg()

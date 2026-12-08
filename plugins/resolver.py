@@ -1,5 +1,5 @@
-"""Resolver o que está na tela: aperte ⌘1 (ou diga "Jarvis, resolve isso"), arraste um
-retângulo por cima de uma conta, exercício, pergunta ou erro, e o Jarvis resolve direto.
+"""Resolver o que está na tela: aperte ⌘1 (ou diga "Igris, resolve isso"), arraste um
+retângulo por cima de uma conta, exercício, pergunta ou erro, e o Igris resolve direto.
 
 - Matemática: passos curtos, resposta grande e, se tiver função de x, a curva desenhada.
   O número final é conferido pelo código (plugins.graficos.calc), não fica só na palavra da IA.
@@ -17,12 +17,12 @@ import time
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from jarvis import ai, board, diag, screen
-from jarvis.tools import tool
+from igris import ai, board, diag, screen
+from igris.tools import tool
 
 HOTKEY = "cmd+1"
 
-PROMPT = """Você é o Jarvis. A imagem é um recorte da tela que o usuário selecionou para você RESOLVER.
+PROMPT = """Você é o Igris. A imagem é um recorte da tela que o usuário selecionou para você RESOLVER.
 Descubra o que é e resolva direto, em português do Brasil, sem perguntar nada.
 Responda SÓ com um JSON assim:
 {"tipo": "matematica" | "pergunta" | "codigo" | "texto",
@@ -67,7 +67,7 @@ def _nice(raw: float) -> float:
 
 def _marks(xs: list[float], ys: list[float], f: str, calc) -> list[dict]:
     """Raízes (onde a curva cruza o zero, refinadas por bisseção) e o mínimo/máximo de dentro."""
-    from jarvis import charts
+    from igris import charts
     out = []
     n = len(xs)
     for i in range(n - 1):
@@ -103,7 +103,7 @@ def solve(path: str, question: str = "") -> dict:
     """Lê o recorte, resolve e mostra no quadro. Devolve o resumo para falar."""
     from PIL import Image
     from plugins.graficos import calc
-    from jarvis import charts
+    from igris import charts
 
     board.show("Questão", "", image=path, kind="image")   # aparece já, enquanto a IA pensa
     img = Image.open(path)
@@ -176,7 +176,7 @@ _panel = None
 def _ask_send(path: str) -> None:
     """Mostra o painel com a miniatura, o campo de pergunta e o botão Enviar."""
     global _panel
-    from jarvis.ui.send_panel import SendPanel
+    from igris.ui.send_panel import SendPanel
     _panel = SendPanel(path)
     _panel.sent.connect(lambda q: _solve_async(path, q))
     _panel.cancelled.connect(_lock.release)
@@ -185,7 +185,7 @@ def _ask_send(path: str) -> None:
 
 
 def _solve_async(path: str, question: str) -> None:
-    from jarvis import runtime
+    from igris import runtime
     if runtime.engine:   # já abre a conexão de voz enquanto a IA lê o recorte (em paralelo)
         try:
             runtime.engine.wake_up(sound=False)
@@ -195,7 +195,7 @@ def _solve_async(path: str, question: str) -> None:
     def run():
         try:
             out = solve(path, question)
-            from jarvis import runtime
+            from igris import runtime
             if runtime.engine and out.get("ok"):
                 runtime.engine.send_text(
                     "[RESOLVI UM RECORTE DA TELA; a solução já está no quadro] Fale para o usuário, em uma frase "
@@ -210,7 +210,7 @@ def _solve_async(path: str, question: str) -> None:
 
 
 def from_hotkey() -> None:
-    """⌘1: recorta → painel com Enviar (e pergunta opcional) → resolve e o Jarvis fala a resposta.
+    """⌘1: recorta → painel com Enviar (e pergunta opcional) → resolve e o Igris fala a resposta.
     Roda na thread da interface (o atalho chama por QTimer)."""
     global _bridge
     if _panel is not None:   # painel já aberto: só traz de volta

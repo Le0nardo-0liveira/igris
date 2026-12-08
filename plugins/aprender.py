@@ -2,9 +2,9 @@
 
 learn_from_link  lê o conteúdo, resume, tira os pontos mais importantes e, se for
                  tutorial, monta os passos. Guarda tudo em data/aprendizado/ e um
-                 fato curto na memória, para o Jarvis lembrar depois.
+                 fato curto na memória, para o Igris lembrar depois.
                  goal: resumo (padrão) | aprender | ensinar (passo a passo, esperando
-                 você) | fazer (o Jarvis executa os passos com as ferramentas dele).
+                 você) | fazer (o Igris executa os passos com as ferramentas dele).
 learned_notes    consulta o que já foi aprendido (lista, busca ou um passo específico).
 
 Sem link na fala: usa o link copiado (área de transferência) ou a aba aberta no
@@ -21,9 +21,9 @@ from pathlib import Path
 
 import requests
 
-from jarvis import ai, board, memory
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import ai, board, memory
+from igris.paths import DATA
+from igris.tools import tool
 
 NOTES = DATA / "aprendizado"
 NOTES.mkdir(exist_ok=True)
@@ -33,7 +33,7 @@ _UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKi
                      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9"}
 _URL_RE = re.compile(r"https?://[^\s<>\"']+")
 
-_ANALYZE = """Você é o Jarvis estudando um conteúdo para o usuário (fala português do Brasil).
+_ANALYZE = """Você é o Igris estudando um conteúdo para o usuário (fala português do Brasil).
 {extra}
 Responda SÓ com um JSON neste formato:
 {{
@@ -90,7 +90,7 @@ def _find_url(url: str) -> tuple[str, str]:
 
 # ── conteúdo ─────────────────────────────────────────────────────────────────
 def _youtube(url: str, vid: str, extra: str) -> tuple[dict, dict]:
-    from plugins import youtube as yt   # já carregado pelo Jarvis
+    from plugins import youtube as yt   # já carregado pelo Igris
     full = f"https://www.youtube.com/watch?v={vid}"
     meta = yt._oembed(full)
     text = yt._transcript(vid)
@@ -111,7 +111,7 @@ def _page(url: str, extra: str) -> tuple[dict, dict]:
     r.raise_for_status()
     ctype = r.headers.get("content-type", "")
     if "pdf" in ctype or url.lower().split("?")[0].endswith(".pdf"):
-        from jarvis import files
+        from igris import files
         tmp = NOTES / f"_dl_{int(time.time())}.pdf"
         tmp.write_bytes(r.content)
         try:

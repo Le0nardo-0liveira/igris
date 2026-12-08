@@ -7,7 +7,7 @@
 - Tarefas que são do usuário e têm data/hora viram lembretes (dá para desfazer com "desfaz").
 - meeting_summarize(path) faz o mesmo com um arquivo de áudio/vídeo que já existe.
 
-Enquanto grava, o Jarvis fica mudo (para não responder à reunião); com a palavra de ativação
+Enquanto grava, o Igris fica mudo (para não responder à reunião); com a palavra de ativação
 ligada ele só dorme. O microfone volta ao normal quando a gravação para.
 """
 from __future__ import annotations
@@ -20,9 +20,9 @@ import wave
 from datetime import datetime
 from pathlib import Path
 
-from jarvis import board, diag, runtime, settings
-from jarvis.paths import DATA
-from jarvis.tools import tool
+from igris import board, diag, runtime, settings
+from igris.paths import DATA
+from igris.tools import tool
 
 FOLDER = DATA / "reunioes"
 RATE = 16_000
@@ -48,7 +48,7 @@ use 09:00. Converta "amanhã", "sexta" etc. em datas reais a partir de hoje."""
 
 
 def _device():
-    from jarvis.voice.live import _resolve
+    from igris.voice.live import _resolve
     name = settings.get("meeting_device") or settings.get("mic_device")
     return _resolve(name, "input")
 
@@ -85,14 +85,14 @@ def _start() -> dict:
     t.start()
     diag.event("reunião gravando", str(path.name))
     board.show("🔴 Gravando reunião", f"Desde {state['inicio']}. Fico quieto enquanto isso. Para parar: digite “para a gravação” "
-               "no chat, mande pelo Telegram, ou " + ("diga “hey Jarvis, para a gravação”."
+               "no chat, mande pelo Telegram, ou " + ("diga “hey Igris, para a gravação”."
                if settings.get("wake_word") else "aperte F4 (tira o mudo) e diga “para a gravação”."), kind="reuniao")
     return {"status": "gravando", "arquivo": str(path), "detail":
             "Avise em uma frase que está gravando e que vai ficar quieto até ele pedir para parar."}
 
 
 def _mute_later() -> None:
-    """Deixa o Jarvis falar a confirmação e depois silencia o microfone dele."""
+    """Deixa o Igris falar a confirmação e depois silencia o microfone dele."""
     def run():
         eng = runtime.engine
         if eng is None:
@@ -143,7 +143,7 @@ def _parse(text: str) -> dict:
 
 
 def summarize(path: Path, make_reminders: bool = True) -> dict:
-    from jarvis import ai
+    from igris import ai
     nome = settings.get("user_name") or "o usuário"
     raw = ai.describe_file(path, PROMPT.format(hoje=datetime.now().strftime("%A %d/%m/%Y %H:%M"), nome=nome))
     data = _parse(raw)
@@ -212,7 +212,7 @@ def _stop_and_process(announce: bool = True) -> None:
             "[RESUMO DA REUNIÃO PRONTO, já está no quadro] Conte ao usuário em 2 frases o principal e quantas "
             f"tarefas/lembretes saíram: {json.dumps({k: res[k] for k in ('titulo', 'resumo', 'lembretes_criados')}, ensure_ascii=False)[:1500]}")
     try:
-        from jarvis import telegram
+        from igris import telegram
         telegram.notify(f"📝 Reunião: {res.get('titulo')}\n\n{(res.get('resumo') or '')[:3000]}")
     except Exception:
         pass

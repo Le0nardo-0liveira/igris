@@ -12,8 +12,8 @@ import unicodedata
 
 import requests
 
-from jarvis import settings
-from jarvis.tools import tool
+from igris import settings
+from igris.tools import tool
 
 _token = {"value": "", "exp": 0.0}
 

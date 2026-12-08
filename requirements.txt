@@ -1,4 +1,4 @@
-# Jarvis 2 — fase 1 (base)
+# Igris 2 — fase 1 (base)
 PyQt6>=6.6,<7
 google-genai>=2.8,<3
 sounddevice>=0.4,<1
@@ -18,7 +18,7 @@ opencv-python>=4.8           # webcam
 pyobjc-framework-Quartz>=10  # mouse/teclado e captura
 # gestos pela webcam
 mediapipe>=0.10
-# ouvido local: "hey Jarvis" e voz do dono
+# ouvido local: "hey Igris" e voz do dono
 openwakeword>=0.6
 onnxruntime>=1.17
 sherpa-onnx>=1.10
