@@ -17,7 +17,7 @@ import math
 import time
 
 from PyQt6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRect, QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QGuiApplication, QPainter, QPen
+from PyQt6.QtGui import QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPen, QRadialGradient
 from PyQt6.QtWidgets import (QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QMenu, QScrollArea,
                              QStackedWidget, QVBoxLayout, QWidget)
 
@@ -62,6 +62,11 @@ class Ilha(QWidget):
         self._dragging = False
         self._flash = 0.0           # brilho rápido quando chega cartão novo
         self._typing = False        # modo escrever (campo de texto em vez de voz)
+        self._smoke: list[list[float]] = []   # fumaça dentro do vidro: [x, y, vx, vy, vida, tamanho]
+        self._lvl = 0.0             # intensidade (voz) para olhos e fumaça
+        self._eye = 1.0             # abertura dos olhos (fecham ao dormir)
+        self._next_blink = time.time() + 3
+        self._blink_until = 0.0
         self.lado = settings.get("ilha_lado") or "centro"
         if self.lado not in LADOS:
             self.lado = "centro"
@@ -161,7 +166,7 @@ class Ilha(QWidget):
         self.fade_anim.finished.connect(self._fade_done)
         self._close_timer = QTimer(self, singleShot=True, interval=AUTO_CLOSE_MS, timeout=self._auto_close)
         self._unhover_timer = QTimer(self, singleShot=True, interval=350, timeout=self._unhover)
-        self._repaint = QTimer(self, timeout=self.update, interval=50)
+        self._repaint = QTimer(self, timeout=self.update, interval=33)
         self._repaint.start()
         self._style_title()
         self.setGeometry(self._target())
@@ -434,10 +439,11 @@ class Ilha(QWidget):
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         radius = min(r.height() / 2, 26)
         path = theme.rounded(r, radius)
-        p.fillPath(path, QColor(20, 12, 36, 236))
+        body = QLinearGradient(r.topLeft(), r.bottomLeft())
+        body.setColorAt(0, QColor(38, 20, 74, 245)); body.setColorAt(1, QColor(8, 3, 20, 250))
+        p.fillPath(path, body)
         # brilho suave do destaque no topo do vidro
         p.save(); p.setClipPath(path)
-        from PyQt6.QtGui import QRadialGradient
         g = QRadialGradient(QPointF(r.center().x(), r.top() - r.height() * 0.2), max(r.width(), r.height()) * 0.7)
         a = QColor(theme.ACCENT); a.setAlpha(34 if r.height() > PILL_H + 30 else 22)
         g.setColorAt(0, a); g.setColorAt(1, QColor(0, 0, 0, 0))
@@ -448,35 +454,95 @@ class Ilha(QWidget):
         edge.setAlpha(int(min(255, (150 if self._hover or self._dragging else 105) + 100 * flash)))
         p.setPen(QPen(edge, 1 + flash)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawPath(path)
 
-        col = QColor(theme.STATE_COLOR.get(self.state, theme.ACCENT))
         t = time.time()
-        if self._typing:                    # escrevendo: só o anel, o campo ocupa o resto
-            self._ring(p, QPointF(r.left() + 20, r.center().y()), 8, col, t)
-        elif r.height() < PILL_H + 30:      # recolhida (ou quase): anel + estado
-            self._ring(p, QPointF(r.left() + 20, r.center().y()), 8, col, t)
-            p.setFont(mono_font(11, 2.5)); p.setPen(QColor(244, 246, 250))
-            label = theme.STATE_LABEL.get(self.state, self.state.upper())
-            right = self.pill_ctl.width() + 16 if self.pill_ctl.isVisible() else 34
-            tr = QRectF(r.left() + 36, r.top(), r.width() - 36 - right, r.height())
-            p.drawText(tr, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-                       p.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight, int(tr.width())))
+        self._tick(t)
+        collapsed = r.height() < PILL_H + 30
+        p.save(); p.setClipPath(path)
+        self._paint_smoke(p, r, collapsed)
+        p.restore()
+        if self.state == "processando":     # pensando: luz correndo pela borda
+            run = QColor(180, 120, 255, 170)
+            pen = QPen(run, 1.6); pen.setDashPattern([18, 120]); pen.setDashOffset(-t * 60)
+            p.setPen(pen); p.setBrush(Qt.BrushStyle.NoBrush); p.drawPath(path)
+
+        if self._typing:                    # escrevendo: olhos pequenos à esquerda
+            self._eyes(p, QPointF(r.left() + 20, r.center().y()), 5, 9)
+        elif collapsed:                     # recolhida: só os olhos no meio
+            right = self.pill_ctl.width() + 16 if self.pill_ctl.isVisible() else 0
+            cx = r.left() + (r.width() - right) / 2
+            self._eyes(p, QPointF(cx, r.center().y()), 8, 17)
             if not self.pill_ctl.isVisible():
                 x = r.right() - 18
-                if self.state == "falando":    # barrinhas de áudio
-                    p.setPen(Qt.PenStyle.NoPen); p.setBrush(col)
-                    for k in range(3):
-                        hh = 4 + 9 * abs(math.sin(t * 7 + k * 0.9))
-                        p.drawRoundedRect(QRectF(x - 10 + k * 5, r.center().y() - hh / 2, 2.4, hh), 1, 1)
-                elif self.fixa:                 # alfinete
+                if self.fixa:                   # alfinete
                     p.setPen(QPen(QColor(255, 255, 255, 120), 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
                     p.drawEllipse(QPointF(x - 4, r.center().y() - 3), 3, 3)
                     p.drawLine(QPointF(x - 4, r.center().y()), QPointF(x - 4, r.center().y() + 6))
                 elif self.cards:                # ponto: tem cartão no quadro
                     p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(theme.ACCENT))
                     p.drawEllipse(QPointF(x - 4, r.center().y()), 3, 3)
-        else:                               # expandida: anel pequeno no cabeçalho
-            self._ring(p, QPointF(r.left() + 24, r.top() + 22), 6, col, t)
+        else:                               # expandida: olhos pequenos no cabeçalho
+            self._eyes(p, QPointF(r.left() + 24, r.top() + 22), 5, 9)
         p.end()
+
+    # ── sombra: olhos e fumaça
+    def _tick(self, t: float) -> None:
+        out = self.engine.out_level if self.engine else 0.0
+        inp = self.engine.in_level if self.engine else 0.0
+        base = {"dormindo": 0.03, "processando": 0.35}.get(self.state, 0.2)
+        target = max(base, min(1.0, out * 7.5), min(1.0, inp * 9) * 0.6)
+        self._lvl += (target - self._lvl) * 0.2
+        asleep = self.state == "dormindo"
+        self._eye += ((0.08 if asleep else 1.0) - self._eye) * 0.12
+        if t > self._next_blink and not asleep:
+            self._blink_until = t + 0.14
+            self._next_blink = t + 2.5 + 3.5 * ((t * 7.3) % 1)
+
+    def _paint_smoke(self, p: QPainter, r: QRectF, collapsed: bool) -> None:
+        import random
+        muted = self.state in ("mudo", "offline")
+        n = (1 if random.random() < 0.3 else 0) if self.state == "dormindo" else 1 + round(self._lvl * 2)
+        for _ in range(n):
+            y = r.bottom() - random.uniform(0, 8) if collapsed else r.bottom() - random.uniform(0, r.height() * 0.3)
+            self._smoke.append([r.left() + random.uniform(0.05, 0.95) * r.width(), y,
+                                random.uniform(-0.2, 0.2), -random.uniform(0.25, 0.75), 1.0,
+                                random.uniform(4, 9) if collapsed else random.uniform(8, 18)])
+        alive = []
+        p.setPen(Qt.PenStyle.NoPen)
+        for sm in self._smoke:
+            sm[0] += sm[2] + math.sin(time.time() * 2 + sm[1] * 0.05) * 0.3
+            sm[1] += sm[3] * (1 + self._lvl)
+            sm[4] -= 0.02 if collapsed else 0.012
+            sm[5] *= 1.015
+            if sm[4] <= 0 or sm[1] < r.top() - sm[5]:
+                continue
+            alive.append(sm)
+            g = QRadialGradient(QPointF(sm[0], sm[1]), sm[5])
+            g.setColorAt(0, QColor.fromHslF(0.76, 0.15 if muted else 0.7, 0.34, sm[4] * (0.32 if collapsed else 0.18)))
+            g.setColorAt(1, QColor(0, 0, 0, 0))
+            p.setBrush(g); p.drawEllipse(QPointF(sm[0], sm[1]), sm[5], sm[5])
+        self._smoke = alive[-200:]
+
+    def _eyes(self, p: QPainter, c: QPointF, size: float, gap: float) -> None:
+        muted = self.state in ("mudo", "offline")
+        blink = 0.0 if time.time() < self._blink_until else 1.0
+        eh = max(1.2, size * 0.62 * self._eye * blink)
+        br = 0.55 + self._lvl * 0.45
+
+        def col(rgb, a):
+            q = QColor(*((150, 140, 175) if muted else rgb)); q.setAlphaF(max(0.0, min(1.0, a)))
+            return q
+        p.setPen(Qt.PenStyle.NoPen)
+        for d, sgn in ((-1, 1), (1, -1)):
+            p.save()
+            p.translate(c.x() + d * gap, c.y()); p.rotate(math.degrees(-sgn * 0.22))
+            g = QRadialGradient(QPointF(0, 0), size * 2.4)
+            g.setColorAt(0, col((200, 140, 255), 0.5 * br * self._eye)); g.setColorAt(1, QColor(0, 0, 0, 0))
+            p.setBrush(g); p.drawEllipse(QPointF(0, 0), size * 2.4, size * 2.4)
+            p.setBrush(col((170, 90, 255), br))
+            p.drawEllipse(QPointF(0, 0), size, eh / 2 + size * 0.12)
+            p.setBrush(col((235, 215, 255), br * max(self._eye, 0.3)))
+            p.drawEllipse(QPointF(0, 0), size, eh / 2)
+            p.restore()
 
     def _ring(self, p: QPainter, c: QPointF, rad: float, col: QColor, t: float) -> None:
         if self.state == "online":         # ouvindo: pulsa
