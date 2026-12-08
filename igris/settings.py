@@ -9,14 +9,14 @@ from .paths import DATA
 
 FILE = DATA / "settings.json"
 
-VOICES = ["Charon", "Puck", "Kore", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"]
+VOICES = ["Enceladus", "Charon", "Algenib", "Alnilam", "Puck", "Kore", "Fenrir", "Aoede", "Leda", "Orus", "Zephyr"]
 
 DEFAULTS: dict = {
     "assistant_name": "Igris",
     "user_name": "",
     "gemini_api_key": "",
     "live_model": "models/gemini-4-live",
-    "voice": "Charon",
+    "voice": "Enceladus",
     # False = o microfone fica fechado enquanto ele fala (evita ouvir a própria voz
     # sem fone). True = dá para interromper falando por cima (use com fone).
     "barge_in": False,
