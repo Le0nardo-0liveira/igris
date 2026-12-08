@@ -100,6 +100,9 @@ class HeadWidget(QWidget):
         self._t0 = time.monotonic()
         self._next_blink = self._t0 + 2.5
         self._blink_until = 0.0
+        self._smoke: list[list[float]] = []  # fumaça da orbe: [x, y, vx, vy, vida, tamanho, matiz]
+        self._eye = 1.0
+        self._lvl = 0.0
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self._timer = QTimer(self, timeout=self.update)
         self._timer.start(16 if not compact else 33)
@@ -129,7 +132,7 @@ class HeadWidget(QWidget):
         R = min(w, h) * (0.27 if self.hud else 0.33)
 
         # halo (no mini não: o brilho "seguraria" o clique em volta da cabeça)
-        if not self.compact:
+        if not self.compact and self.style != "orbe":
             glow = QRadialGradient(QPointF(cx, cy), R * 2.0)
             c1 = QColor(color); c1.setAlpha(int(60 + 50 * self._open))
             c2 = QColor(theme.ACCENT2); c2.setAlpha(18)
@@ -271,15 +274,71 @@ class HeadWidget(QWidget):
         p.fillRect(QRectF(cx - size * 0.85, by - 10, size * 1.7, 20), bg)
 
     def _paint_orb(self, p, cx, cy, R, t, color):
-        """Orbe de vidro líquido: aurora de cores dentro, borda que ondula com a voz."""
-        lvl = max(self._open, self._in * 0.6)
+        """Orbe de sombra: vidro escuro com aurora roxa, olhos roxos e fumaça."""
+        now = time.monotonic()
         muted = self.state in ("mudo", "offline")
+        asleep = self.state == "dormindo"
+        base = {"dormindo": 0.05, "processando": 0.35}.get(self.state, 0.2)
+        target = max(base, self._open, self._in * 0.6)
+        self._lvl += (target - self._lvl) * 0.12
+        lvl = self._lvl
         r = R * (1.0 if self.hud else 1.12) * (1 + 0.05 * lvl)
+        k = r / 100  # medidas do protótipo eram para raio 100
+        tint = (120, 110, 150) if muted else None
 
-        n = 140
+        def purple(rgb, a):
+            c = QColor(*(tint or rgb)); c.setAlphaF(max(0.0, min(1.0, a)))
+            return c
+
+        def radial(x, y, rad, c0, c1=QColor(0, 0, 0, 0), s0=0.0):
+            g = QRadialGradient(QPointF(x, y), rad)
+            g.setColorAt(s0, c0); g.setColorAt(1, c1)
+            return g
+
+        p.setPen(Qt.PenStyle.NoPen)
+        # brilho de sombra ao fundo
+        if not self.compact:
+            p.setBrush(radial(cx, cy, 230 * k, purple((120, 50, 220), 0.18 + lvl * 0.25), s0=0.09))
+            p.drawEllipse(QPointF(cx, cy), 230 * k, 230 * k)
+
+        # fumaça saindo de todos os lados (não no mini, para não segurar cliques)
+        if not self.compact:
+            n = 1 if asleep else 2 + round(lvl * 4)
+            for _ in range(n):
+                a = random.uniform(0, 2 * math.pi)
+                rr = r * random.uniform(0.8, 1.05)
+                self._smoke.append([cx + math.cos(a) * rr, cy + math.sin(a) * rr,
+                                    random.uniform(-0.2, 0.2) * k, -random.uniform(0.4, 1.3) * k,
+                                    1.0, random.uniform(10, 32) * k, random.uniform(265, 290)])
+            alive = []
+            for sm in self._smoke:
+                sm[0] += sm[2] + math.sin(t * 2 + sm[1] * 0.03) * 0.5 * k
+                sm[1] += sm[3] * (1 + lvl)
+                sm[4] -= 0.012
+                sm[5] *= 1.012
+                if sm[4] <= 0:
+                    continue
+                alive.append(sm)
+                c0 = QColor.fromHslF(sm[6] / 360, 0.15 if muted else 0.7, 0.3, sm[4] * 0.35)
+                c1 = QColor.fromHslF(sm[6] / 360, 0.7, 0.1, 0.0)
+                p.setBrush(radial(sm[0], sm[1], sm[5], c0, c1))
+                p.drawEllipse(QPointF(sm[0], sm[1]), sm[5], sm[5])
+            self._smoke = alive[-400:]
+
+        # pensando: três arcos girando
+        if self.state == "processando":
+            p.save(); p.translate(cx, cy); p.setBrush(Qt.BrushStyle.NoBrush)
+            for i in range(3):
+                p.rotate(math.degrees(t * (0.8 + i * 0.3)) % 360)
+                p.setPen(QPen(purple((180, 120, 255), 0.35 - i * 0.08), 2.0))
+                rad = r + (30 + i * 14) * k
+                p.drawArc(QRectF(-rad, -rad, rad * 2, rad * 2), 0, int(-180 * (0.4 + i * 0.2) * 16))
+            p.restore(); p.setPen(Qt.PenStyle.NoPen)
+
+        # borda que ondula com a voz
         pts = []
-        for i in range(n):
-            a = 2 * math.pi * i / n
+        for i in range(140):
+            a = 2 * math.pi * i / 140
             d = (0.006 * math.sin(3 * a + t * 1.3) + 0.004 * math.sin(5 * a - t * 1.7)
                  + lvl * (0.055 * math.sin(4 * a + t * 5.0) + 0.035 * math.sin(7 * a - t * 6.3)
                           + 0.02 * math.sin(11 * a + t * 8.1)))
@@ -288,57 +347,68 @@ class HeadWidget(QWidget):
         shape.addPolygon(QPolygonF(pts))
         shape.closeSubpath()
 
-        # brilho externo
-        glow = QRadialGradient(QPointF(cx, cy), r * 1.7)
-        g = QColor(color); g.setAlpha(int(55 + 120 * lvl))
-        glow.setColorAt(0.55, g); glow.setColorAt(1, QColor(0, 0, 0, 0))
-        p.setPen(Qt.PenStyle.NoPen); p.setBrush(glow)
+        # brilho em volta
+        p.setBrush(radial(cx, cy, r * 1.7, purple((175, 130, 255), (55 + 120 * lvl) / 255 * 0.6), s0=0.55))
         p.drawEllipse(QPointF(cx, cy), r * 1.7, r * 1.7)
 
         # corpo de vidro escuro
         body = QRadialGradient(QPointF(cx - r * 0.3, cy - r * 0.35), r * 1.5)
-        body.setColorAt(0, QColor(70, 44, 130, 235)); body.setColorAt(1, QColor(14, 6, 34, 245))
+        body.setColorAt(0, QColor(45, 25, 90, 242)); body.setColorAt(1, QColor(8, 3, 20, 247))
         p.fillPath(shape, body)
 
-        # aurora (manchas de cor se movendo, somadas)
+        # aurora roxa dentro
         p.save()
         p.setClipPath(shape)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Plus)
-        palette = [QColor(color), QColor(theme.ACCENT2), QColor(122, 77, 255), QColor(90, 200, 255)]
-        if muted:
-            palette = [QColor(111, 143, 176), QColor(80, 108, 140), QColor(98, 128, 160), QColor(70, 95, 125)]
-        for k, (col, size, speed, ph) in enumerate(zip(palette, (0.62, 0.55, 0.48, 0.42),
-                                                     (0.9, 1.25, 0.75, 1.1), (0.3, 1.9, 3.7, 5.1))):
+        pal = [(150, 90, 255), (110, 40, 200), (200, 120, 255), (70, 30, 160)]
+        for col, (size, speed, ph) in zip(pal, ((0.62, 0.9, 0.3), (0.55, 1.25, 1.9),
+                                               (0.48, 0.75, 3.7), (0.42, 1.1, 5.1))):
             bx = cx + r * 0.42 * math.sin(t * speed * 0.7 + ph) * (1 + 0.3 * lvl)
             by = cy + r * 0.38 * math.cos(t * speed * 0.9 + ph * 1.3) * (1 + 0.3 * lvl)
             rad = r * (size + 0.22 * lvl)
-            gg = QRadialGradient(QPointF(bx, by), rad)
-            c = QColor(col); c.setAlpha(int(120 + 100 * lvl))
-            gg.setColorAt(0, c); gg.setColorAt(1, QColor(0, 0, 0, 0))
-            p.setBrush(gg)
+            p.setBrush(radial(bx, by, rad, purple(col, 0.18 if asleep else 0.32 + 0.4 * lvl)))
             p.drawEllipse(QPointF(bx, by), rad, rad)
-        core = QRadialGradient(QPointF(cx, cy + r * 0.05), r * 0.5)
-        core.setColorAt(0, QColor(255, 255, 255, int(25 + 170 * lvl))); core.setColorAt(1, QColor(0, 0, 0, 0))
-        p.setBrush(core)
-        p.drawEllipse(QPointF(cx, cy), r * 0.5, r * 0.5)
         p.restore()
 
-        # reflexo especular do vidro
-        hl = QRectF(cx - r * 0.55, cy - r * 0.88, r * 0.9, r * 0.38)
-        hg = QLinearGradient(hl.topLeft(), hl.bottomLeft())
-        hg.setColorAt(0, QColor(255, 255, 255, 85)); hg.setColorAt(0.6, QColor(255, 255, 255, 10))
+        # reflexo do vidro
+        p.save()
+        p.translate(cx - r * 0.1, cy - r * 0.69); p.rotate(-18)
+        hg = QLinearGradient(QPointF(0, -r * 0.19), QPointF(0, r * 0.19))
+        hg.setColorAt(0, QColor(255, 255, 255, 77)); hg.setColorAt(0.6, QColor(255, 255, 255, 10))
         hg.setColorAt(1, QColor(255, 255, 255, 0))
         p.setBrush(hg); p.setPen(Qt.PenStyle.NoPen)
-        p.save(); p.translate(hl.center()); p.rotate(-18); p.translate(-hl.center())
-        p.drawEllipse(hl)
+        p.drawEllipse(QPointF(0, 0), r * 0.45, r * 0.19)
         p.restore()
-        # luz refratada na borda de baixo
-        rim_pen = QPen(QColor(255, 255, 255, 40), 1.2)
-        p.setPen(rim_pen); p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(255, 255, 255, 41), 1.2)); p.setBrush(Qt.BrushStyle.NoBrush)
         p.drawPath(shape)
-        c = QColor(color).lighter(140); c.setAlpha(int(120 + 100 * lvl))
-        p.setPen(QPen(c, 2.0, cap=Qt.PenCapStyle.RoundCap))
-        p.drawArc(QRectF(cx - r * 0.93, cy - r * 0.93, r * 1.86, r * 1.86), -40 * 16, -100 * 16)
+        p.setPen(Qt.PenStyle.NoPen)
+
+        # olhos
+        if now > self._next_blink and not asleep:
+            self._blink_until = now + 0.14
+            self._next_blink = now + random.uniform(2.5, 6.0)
+        blink = 0.0 if now < self._blink_until else 1.0
+        self._eye += ((0.08 if asleep else 1.0) - self._eye) * 0.08
+        eh = max(1.5 * k, 10 * k * self._eye * blink)
+        bright = 0.55 + lvl * 0.45
+        for dx, sgn in ((-30, 1), (30, -1)):
+            p.save()
+            p.translate(cx + dx * k, cy - 8 * k); p.rotate(math.degrees(-sgn * 0.22))
+            p.setBrush(radial(0, 0, 40 * k, purple((200, 140, 255), 0.5 * bright * self._eye),
+                              purple((120, 40, 220), 0.0)))
+            p.drawEllipse(QPointF(0, 0), 40 * k, 40 * k)
+            p.setBrush(purple((170, 90, 255), bright))
+            p.drawEllipse(QPointF(0, 0), 16 * k, eh / 2 + 2 * k)
+            p.setBrush(purple((235, 215, 255), bright * max(self._eye, 0.3)))
+            p.drawEllipse(QPointF(0, 0), 16 * k, eh / 2)
+            p.restore()
+
+        # dormindo: zz subindo
+        if asleep and not self.compact:
+            p.setPen(purple((200, 170, 255), 0.5))
+            f = QFont(); f.setPixelSize(max(10, int(14 * k))); p.setFont(f)
+            p.drawText(QPointF(cx + 70 * k, cy - 70 * k - (t * 20 * k) % (30 * k)), "z")
+            p.drawText(QPointF(cx + 85 * k, cy - 90 * k - (t * 20 * k + 15 * k) % (30 * k)), "z")
 
     def _project(self, P, cx, cy, R):
         persp = 3.4 / (3.4 - P[..., 2])
