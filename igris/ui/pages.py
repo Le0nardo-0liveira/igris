@@ -322,10 +322,6 @@ class SettingsPage(QWidget):
 
         # Aparência
         a = GlassCard("Aparência")
-        self.avatar = QComboBox()
-        self.avatar.addItem("Cabeça wireframe neon", "imagem")
-        self.avatar.addItem("Holograma (rosto 3D)", "holograma"); self.avatar.addItem("Orbe liquid glass", "orbe"); self.avatar.addItem("Rosto do Igris antigo", "antigo")
-        self.avatar.setCurrentIndex(max(0, self.avatar.findData(s.get("avatar_style") or "holograma")))
         self.swatches = Swatches(s.get("accent") or "#64D2FF")
         self.opacity = QSlider(Qt.Orientation.Horizontal); self.opacity.setRange(60, 240)
         self.opacity.setValue(int(s.get("glass_opacity") or 170))
@@ -334,7 +330,7 @@ class SettingsPage(QWidget):
         self.mini_always.setChecked(bool(s["mini_always"]))
         self.mini_mode = QComboBox()
         self.mini_mode.addItem("Ilha no topo da tela (mini quadro)", "ilha")
-        self.mini_mode.addItem("Avatar flutuante (cabeça)", "avatar")
+        self.mini_mode.addItem("Orbe flutuante", "avatar")
         self.mini_mode.setCurrentIndex(max(0, self.mini_mode.findData(s.get("mini_mode") or "ilha")))
         self.ilha_lado = QComboBox()
         for label, val in (("Esquerda", "esquerda"), ("Centro", "centro"), ("Direita", "direita")):
@@ -348,7 +344,6 @@ class SettingsPage(QWidget):
             lambda: [w.setEnabled(self.mini_mode.currentData() == "ilha") for w in (self.ilha_lado, self.ilha_fixa)])
         for w in (self.ilha_lado, self.ilha_fixa):
             w.setEnabled(self.mini_mode.currentData() == "ilha")
-        a.form.addRow("Avatar", self.avatar)
         a.form.addRow("Cor de destaque", self.swatches)
         a.form.addRow("Opacidade do vidro", self.opacity)
         a.form.addRow("Mini", self.mini_mode)
@@ -560,7 +555,6 @@ class SettingsPage(QWidget):
             mic_device=self.mic.currentData() or "",
             speaker_device=self.spk.currentData() or "",
             barge_in=self.barge.isChecked(),
-            avatar_style=self.avatar.currentData(),
             accent=self.swatches.value,
             glass_opacity=self.opacity.value(),
             mini_always=self.mini_always.isChecked(),

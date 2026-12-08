@@ -24,7 +24,7 @@ DEFAULTS: dict = {
     "mini_size": 150,
     "mini_locked": False,
     "mini_pos": None,
-    # mini: "ilha" (painelzinho no topo da tela) | "avatar" (cabeça flutuante)
+    # mini: "ilha" (painelzinho no topo da tela) | "avatar" (orbe flutuante)
     "mini_mode": "ilha",
     "ilha_lado": "centro",          # esquerda | centro | direita
     "ilha_fixa": False,             # True = não deixa arrastar
@@ -33,7 +33,7 @@ DEFAULTS: dict = {
     "personality": "",
     "mic_device": "",
     "speaker_device": "",
-    "avatar_style": "imagem",        # imagem | holograma | orbe | antigo
+    "avatar_style": "orbe",          # fixo: a orbe de sombra do Igris
     "accent": "#64D2FF",
     "glass_opacity": 170,            # 60 (bem transparente) a 240 (quase sólido)
     "image_model": "gemini-2.5-flash-image",

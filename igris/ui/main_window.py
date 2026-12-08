@@ -224,7 +224,7 @@ class MainWindow(QWidget):
         self.split.setChildrenCollapsible(False)
         stage = QWidget()
         st_lay = QVBoxLayout(stage); st_lay.setContentsMargins(0, 0, 0, 0); st_lay.setSpacing(4)
-        self.head = HeadWidget(engine, hud=True, style=settings.get("avatar_style"))
+        self.head = HeadWidget(engine, hud=True, style="orbe")
         self.head.setMinimumHeight(260)
         st_lay.addWidget(self.head, 1)
         self.status = QLabel(); self.status.setFont(_mono(13, True, 4))
@@ -418,10 +418,7 @@ class MainWindow(QWidget):
         theme.set_accent(settings.get("accent"))
         QApplication.instance().setStyleSheet(theme.build_qss())
         self.glass_opacity = int(settings.get("glass_opacity"))
-        style = settings.get("avatar_style")
-        self.head.set_style(style)
         if self.mini:
-            pass  # o mini fica sempre com o rosto antigo
             self.mini.update()
         if self.ilha:
             self.ilha.reload_settings()

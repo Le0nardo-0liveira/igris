@@ -45,7 +45,7 @@ class MiniAvatar(QWidget):
         self._hover = False
 
         self.head = HeadWidget(engine, hud=False, compact=True, parent=self,
-                               style="antigo")  # mini: sempre o rosto do Igris antigo
+                               style="orbe")  # mini: a mesma orbe de sombra
         self.head.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
         self.bar = QWidget(self)
