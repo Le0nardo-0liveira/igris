@@ -472,7 +472,8 @@ class Ilha(QWidget):
             cx = r.left() + (r.width() - right) / 2
             self._eyes(p, QPointF(cx, r.center().y()), 8, 17)
             if not self.pill_ctl.isVisible():
-                x = r.right() - 18
+                self._wave(p, r.right() - 62, r.center().y(), 46, 16)
+                x = r.left() + 30
                 if self.fixa:                   # alfinete
                     p.setPen(QPen(QColor(255, 255, 255, 120), 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
                     p.drawEllipse(QPointF(x - 4, r.center().y() - 3), 3, 3)
@@ -521,6 +522,25 @@ class Ilha(QWidget):
             g.setColorAt(1, QColor(0, 0, 0, 0))
             p.setBrush(g); p.drawEllipse(QPointF(sm[0], sm[1]), sm[5], sm[5])
         self._smoke = alive[-200:]
+
+    def _wave(self, p: QPainter, x0: float, cy: float, w: float, h: float) -> None:
+        """Barrinhas de áudio: dançam quando ele fala, respiram quando ouve."""
+        t = time.time()
+        muted = self.state in ("mudo", "offline")
+        c = QColor(150, 140, 175) if muted else QColor(200, 150, 255)
+        c.setAlphaF(min(1.0, 0.5 + self._lvl * 0.4))
+        pen = QPen(c, 2.0); pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        n = 12
+        for i in range(n):
+            if self.state == "falando":
+                a = 0.25 + 0.75 * abs(math.sin(t * 9 + i * 1.3) * math.sin(t * 3.1 + i))
+            elif self.state == "dormindo" or muted:
+                a = 0.08
+            else:
+                a = 0.15 + 0.1 * math.sin(t * 3 + i * 0.6)
+            px = x0 + i * w / (n - 1)
+            p.drawLine(QPointF(px, cy - a * h / 2), QPointF(px, cy + a * h / 2))
 
     def _eyes(self, p: QPainter, c: QPointF, size: float, gap: float) -> None:
         muted = self.state in ("mudo", "offline")
