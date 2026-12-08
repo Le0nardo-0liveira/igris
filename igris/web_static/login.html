@@ -1,14 +1,52 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#05080d"><title>Igris</title>
+<meta name="theme-color" content="#07050d"><title>Igris</title>
 <style>
- body{margin:0;min-height:100vh;display:grid;place-items:center;background:#05080d;color:#e8eef6;
+ body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07050d;color:#f0e8ff;
       font:15px/1.5 -apple-system,system-ui,sans-serif;text-align:center;padding:24px}
- .orb{width:64px;height:64px;border-radius:50%;margin:0 auto 18px;
-      background:radial-gradient(circle at 35% 30%,#fff8,#64d2ff 45%,#0a3a52);box-shadow:0 0 28px #64d2ff}
- p{color:#8a96a8;max-width:320px}
+ body{background:radial-gradient(120% 60% at 50% -10%,rgba(130,60,230,.28),transparent 60%),#07050d}
+ .orb{width:120px;height:120px;margin:0 auto 10px}.orb canvas{width:100%;height:100%;display:block}
+ h2{letter-spacing:.22em;text-transform:uppercase;color:#e6d6ff}
+ p{color:#a596c4;max-width:320px}
 </style></head>
-<body><div><div class="orb"></div><h2>Igris</h2>
+<body><div><div class="orb"><canvas></canvas></div><h2>Igris</h2>
 <p>Este aparelho ainda não tem acesso. No Mac, peça “mostra o painel web” (ou Ajustes › Painel web ›
-Mostrar QR) e escaneie o QR code com a câmera.</p></div></body></html>
+Mostrar QR) e escaneie o QR code com a câmera.</p></div><script>
+// orbe de sombra do Igris (mesmo desenho do app): vidro escuro, aurora roxa, olhos e brilho
+function shadowOrb(cv, getMode) {
+  const x = cv.getContext("2d"), dpr = Math.min(3, devicePixelRatio || 1);
+  const S = cv.clientWidth; cv.width = cv.height = S * dpr; x.scale(dpr, dpr);
+  const cx = S / 2, cy = S / 2; let t = 0, lvl = .2, eye = 1, blink = 0;
+  const pal = [[150,90,255],[110,40,200],[200,120,255],[70,30,160]];
+  const rad = (a, b, r, c0, c1 = "rgba(0,0,0,0)", s0 = 0) => { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(s0, c0); g.addColorStop(1, c1); return g; };
+  (function frame() {
+    t += 1 / 60; const m = getMode();
+    const tg = m === "talk" ? .55 + .45 * Math.abs(Math.sin(t * 9) * Math.sin(t * 3.7)) : m === "sleep" || m === "off" ? .03 : .2 + .08 * Math.sin(t * 2);
+    lvl += (tg - lvl) * .12; eye += ((m === "sleep" ? .08 : 1) - eye) * .08;
+    if (Math.random() < .006 && m !== "sleep") blink = 1; blink = Math.max(0, blink - .12);
+    const gray = m === "off", r = S * .34 * (1 + .05 * lvl);
+    x.clearRect(0, 0, S, S);
+    x.fillStyle = rad(cx, cy, S / 2, gray ? "rgba(120,110,150,.25)" : `rgba(150,80,255,${.25 + lvl * .35})`, undefined, .45);
+    x.beginPath(); x.arc(cx, cy, S / 2, 0, 7); x.fill();
+    const shape = () => { x.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.283;
+      const d = .006 * Math.sin(3 * a + t * 1.3) + .004 * Math.sin(5 * a - t * 1.7) + lvl * (.055 * Math.sin(4 * a + t * 5) + .035 * Math.sin(7 * a - t * 6.3));
+      const px = cx + Math.cos(a) * r * (1 + d), py = cy + Math.sin(a) * r * (1 + d); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); };
+    shape(); const bg = x.createRadialGradient(cx - r * .3, cy - r * .35, 0, cx - r * .3, cy - r * .35, r * 1.5);
+    bg.addColorStop(0, "rgba(45,25,90,.97)"); bg.addColorStop(1, "rgba(8,3,20,.98)"); x.fillStyle = bg; x.fill();
+    x.save(); shape(); x.clip(); x.globalCompositeOperation = "lighter";
+    pal.forEach((c, k) => { const bx = cx + r * .42 * Math.sin(t * (.6 + k * .2) + k * 1.7), by = cy + r * .38 * Math.cos(t * (.7 + k * .15) + k), rr = r * (.6 - k * .05);
+      x.fillStyle = rad(bx, by, rr, `rgba(${gray ? "120,110,150" : c},${m === "sleep" ? .18 : .32 + .4 * lvl})`); x.beginPath(); x.arc(bx, by, rr, 0, 7); x.fill(); });
+    x.restore();
+    x.save(); x.translate(cx - r * .1, cy - r * .69); x.rotate(-.31); x.fillStyle = "rgba(255,255,255,.16)"; x.beginPath(); x.ellipse(0, 0, r * .45, r * .17, 0, 0, 7); x.fill(); x.restore();
+    shape(); x.strokeStyle = "rgba(255,255,255,.16)"; x.lineWidth = 1; x.stroke();
+    const s = r * .17, eh = Math.max(.8, s * .62 * eye * (1 - blink)), br = .55 + lvl * .45;
+    [[-1, 1], [1, -1]].forEach(([d, sg]) => { x.save(); x.translate(cx + d * r * .32, cy - r * .06); x.rotate(sg * -.22);
+      x.fillStyle = rad(0, 0, s * 2.4, gray ? "rgba(160,150,180,.3)" : `rgba(200,140,255,${.5 * br * eye})`); x.fillRect(-s * 2.4, -s * 2.4, s * 4.8, s * 4.8);
+      x.fillStyle = gray ? "rgba(150,140,175,.8)" : `rgba(170,90,255,${br})`; x.beginPath(); x.ellipse(0, 0, s, eh / 2 + s * .12, 0, 0, 7); x.fill();
+      x.fillStyle = gray ? "rgba(210,205,225,.8)" : `rgba(240,225,255,${br * Math.max(eye, .3)})`; x.beginPath(); x.ellipse(0, 0, s, eh / 2, 0, 0, 7); x.fill(); x.restore(); });
+    requestAnimationFrame(frame);
+  })();
+}
+
+shadowOrb(document.querySelector('.orb canvas'), () => 'on');</script></body></html>
