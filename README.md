@@ -1,20 +1,26 @@
-# Igris 2
+# Igris
 
-Assistente pessoal de voz para macOS, feito do zero. Conversa em tempo real com o
-Gemini Live, interface liquid glass com HUD futurista, rosto 3D holográfico e mini avatar flutuante.
+![Igris](assets/icon.png)
+
+Assistente pessoal de voz para macOS, feito do zero. Conversa em tempo real com o Gemini Live
+(voz Enceladus), interface de vidro roxo com HUD futurista e um avatar de sombra: uma orbe escura
+com olhos roxos e fumaça, que também vive na ilha no topo da tela e no mini avatar flutuante.
+Acorda com **"hey Igris"**, sem internet.
 
 ## Rodar
 
 ```bash
-git clone <url-do-repositório> igris-2
-cd igris-2
+git clone <url-do-repositório> igris
+cd igris
 pip3 install -r requirements.txt
 python3 main.py
 ```
 
 Na primeira vez, o macOS pede permissão de **Microfone** (e de **Acessibilidade** para atalhos
 como brilho, bloquear tela e abas) para o Terminal/VS Code de onde você rodar.
-A chave do Gemini fica em `data/settings.json` (aba **Ajustes**). Essa pasta não vai pro git.
+Cole a sua chave do Gemini em **Ajustes**. Ela e tudo que é pessoal (configurações, memória, login do
+Google, voz cadastrada, logs) ficam em `data/`, que **não vai para o git**. Os modelos de voz são baixados
+sozinhos na primeira vez.
 
 ## Estrutura
 
@@ -70,7 +76,7 @@ def minha_funcao(cidade):
 - [x] **Ideias do GitHub (dez/2026):**
   - **Diagnóstico** (`igris/diag.py`, ⌘D ou "mostra o diagnóstico"): cada ferramenta usada (tempo, erro, canal),
     chamadas à IA por tipo e erros 429 de cota. Log em `data/diag.jsonl`.
-  - **"Hey Igris" offline** (`igris/voice/listen.py`, openWakeWord): Ajustes › Ouvido. Dormindo, não conecta ao
+  - **"Hey Igris" offline** (`igris/voice/listen.py`, detector de palavras do sherpa-onnx; "hey Jarvis" do openWakeWord fica de reserva): Ajustes › Ouvido. Dormindo, não conecta ao
     Gemini (não gasta cota); acorda com "hey Igris" ou texto digitado e volta a dormir após N s sem conversa.
   - **Só obedecer à sua voz** (sherpa-onnx + modelo wespeaker CAM++ em `data/models/`): Ajustes › Ouvido ›
     *Cadastrar minha voz* (lê 3 frases, ~20 s). Cada fala é conferida no começo (~1 s); voz de outra pessoa/TV é
@@ -102,7 +108,7 @@ def minha_funcao(cidade):
 
 ## App (abrir com um clique)
 
-`python3 tools/make_app.py` cria `/Applications/Igris.app` (app do Automator com o ícone do rosto). Ele abre o Igris
+`python3 tools/make_app.py` cria `/Applications/Igris.app` (app do Automator com o ícone de eclipse). Ele abre o Igris
 em segundo plano (log em `data/igris.log`) e não abre duas cópias. Rode de novo se mudar a pasta do projeto.
 Na primeira vez o macOS pede o Microfone para o app **Igris**; Acessibilidade e Gravação de Tela também precisam
 ser dadas ao **Igris** (não mais ao Terminal) quando abrir por ele.
