@@ -9,6 +9,10 @@
 - Arraste para a esquerda ou para a direita: ela gruda no lado mais perto
   (esquerda · centro · direita) e o quadro abre para o lado livre.
 - "Fixar" trava a posição. Nos ajustes (ou no botão direito) dá para voltar ao avatar.
+- Pet do Claude Code: vigia as sessões do Claude Code (igris/claude_watch.py). A cápsula mostra
+  ao vivo o que ele faz ("my-app · Edita LoginForm.tsx"); ao terminar chega um cartão com brilho
+  verde, e quando uma ferramenta fica parada (pedindo permissão?) o brilho fica laranja.
+- Ao abrir o Igris a ilha dá as boas-vindas ("bem-vindo ao Igris") e depois encolhe.
 Clique abre/fecha · duplo clique abre a janela principal · botão direito = menu.
 """
 from __future__ import annotations
@@ -18,8 +22,8 @@ import time
 
 from PyQt6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QGuiApplication, QLinearGradient, QPainter, QPen, QRadialGradient
-from PyQt6.QtWidgets import (QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QMenu, QScrollArea,
-                             QStackedWidget, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton,
+                             QScrollArea, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import settings
 from ..bus import bus
@@ -31,7 +35,7 @@ PILL_W, PILL_H = 230, 36
 PILL_HOVER_W = 360     # com o mouse em cima: espaço para os botões
 TYPE_W, TYPE_H = 460, 46   # modo escrever: campo de texto na cápsula
 BIG_W = 560
-BIG_H = {"weather": 238, "news": 268, "chart": 0}   # altura por tipo de cartão (chart: pela imagem)
+BIG_H = {"weather": 238, "news": 268, "chart": 0, "claude": 156}   # altura por tipo de cartão (chart: pela imagem)
 CHART_W = 660          # gráficos ganham uma ilha mais larga
 CHART_MAX_H = 560
 BIG_H_DEFAULT = 214
@@ -39,6 +43,60 @@ MARGIN = 8             # distância da barra de menus e das bordas da tela
 IMG = 148              # lado da imagem nos cartões comuns
 AUTO_CLOSE_MS = 14000  # recolhe sozinha depois disso sem mouse em cima
 LADOS = ("esquerda", "centro", "direita")
+LIVE_W = 380           # cápsula com o status ao vivo do Claude Code
+INTRO_W, INTRO_H = 330, 74   # boas-vindas
+TONES = {"done": QColor(70, 220, 130), "wait": QColor(255, 160, 60), "work": QColor(175, 130, 255)}
+
+
+def _btn(text: str, kind: str = "") -> QPushButton:
+    b = QPushButton(text)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    bg, fg = {"main": ("rgba(255,255,255,225)", "rgb(20,14,30)"),
+              "no": ("rgba(255,80,90,40)", "rgb(255,140,150)")}.get(kind, ("rgba(255,255,255,26)", "rgb(235,235,245)"))
+    b.setStyleSheet(f"QPushButton {{ background: {bg}; color: {fg}; border: none; border-radius: 11px;"
+                    " padding: 4px 14px; font-size: 12px; font-weight: 600; }"
+                    " QPushButton:hover { background: rgba(255,255,255,60); color: white; }")
+    return b
+
+
+class ClaudeView(QWidget):
+    """Cartão do pet: sessão do Claude Code concluída ou esperando você."""
+
+    def __init__(self, ilha):
+        super().__init__()
+        self.ilha = ilha
+        self.cwd = ""
+        lay = QVBoxLayout(self); lay.setContentsMargins(64, 0, 4, 0); lay.setSpacing(5)
+        self.head = QLabel(); self.head.setTextFormat(Qt.TextFormat.RichText)
+        self.body = QLabel(); self.body.setWordWrap(True)
+        self.body.setStyleSheet("color: rgb(240,242,248); font-size: 13px; font-weight: 600;")
+        self.body.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        row = QHBoxLayout(); row.setSpacing(8)
+        self.open_b = _btn("Abrir pasta", "main"); self.open_b.clicked.connect(self._open)
+        self.ok_b = _btn("OK"); self.ok_b.clicked.connect(ilha.collapse)
+        row.addWidget(self.open_b); row.addWidget(self.ok_b); row.addStretch(1)
+        lay.addWidget(self.head); lay.addWidget(self.body, 1); lay.addLayout(row)
+
+    def set_data(self, d: dict) -> None:
+        self.cwd = d.get("cwd") or ""
+        c = TONES.get(d.get("tone"), TONES["work"])
+        what = {"done": "concluído", "wait": "esperando você"}.get(d.get("tone"), "trabalhando")
+        self.head.setText(f"<span style='color: rgb({c.red()},{c.green()},{c.blue()});'>●</span> "
+                          f"<b style='color: white;'>{d.get('project', 'claude')}</b> "
+                          f"<span style='color: rgba(255,255,255,140);'>{what}</span>")
+        self.body.setText(d.get("detail") or "")
+        self.open_b.setVisible(bool(self.cwd))
+
+    def _open(self) -> None:
+        import subprocess
+        if not self.cwd:
+            return
+        try:   # VS Code se tiver; senão o Finder
+            if subprocess.run(["open", "-a", "Visual Studio Code", self.cwd]).returncode != 0:
+                subprocess.run(["open", self.cwd])
+        except Exception:
+            pass
+        self.ilha.collapse()
 
 
 class Ilha(QWidget):
@@ -67,6 +125,8 @@ class Ilha(QWidget):
         self._eye = 1.0             # abertura dos olhos (fecham ao dormir)
         self._next_blink = time.time() + 3
         self._blink_until = 0.0
+        self._live: list[dict] = []   # sessões ativas do Claude Code
+        self._intro = 0.0             # hora em que a boas-vindas começou (0 = sem intro)
         self.lado = settings.get("ilha_lado") or "centro"
         if self.lado not in LADOS:
             self.lado = "centro"
@@ -145,7 +205,8 @@ class Ilha(QWidget):
         self.news = NewsView()
         self.news.skip.connect(self._skip_news)
         self.chart = ChartView()
-        for w in (generic, self.weather, self.news, self.chart):
+        self.claude = ClaudeView(self)
+        for w in (generic, self.weather, self.news, self.chart, self.claude):
             self.stack.addWidget(w)
         lay.addWidget(self.stack, 1)
         self.fade = QGraphicsOpacityEffect(self.content); self.fade.setOpacity(0)
@@ -166,11 +227,48 @@ class Ilha(QWidget):
         self.fade_anim.finished.connect(self._fade_done)
         self._close_timer = QTimer(self, singleShot=True, interval=AUTO_CLOSE_MS, timeout=self._auto_close)
         self._unhover_timer = QTimer(self, singleShot=True, interval=350, timeout=self._unhover)
+        self._intro_timer = QTimer(self, singleShot=True, interval=2700, timeout=self._end_intro)
         self._repaint = QTimer(self, timeout=self.update, interval=33)
         self._repaint.start()
         self._style_title()
         self.setGeometry(self._target())
         self._render()
+
+        from .. import claude_watch
+        w = claude_watch.get()
+        w.live.connect(self._on_live)
+        w.done.connect(lambda st: self._claude_card(st, "done"))
+        w.waiting.connect(lambda st: self._claude_card(st, "wait"))
+        w.start()
+
+    # ── pet do Claude Code
+    def _on_live(self, sessions: list) -> None:
+        was = bool(self._live)
+        self._live = sessions
+        if was != bool(sessions) and not self.big and not self._typing:
+            self._animate()
+
+    def _claude_card(self, st: dict, tone: str) -> None:
+        detail = st["detail"] if tone == "done" else f"Parado em: {st['detail']}  (pedindo permissão?)"
+        self.add({"kind": "claude", "title": "CLAUDE CODE",
+                  "data": dict(st, tone=tone, detail=detail)})
+
+    def intro(self) -> None:
+        """Boas-vindas: a cápsula cresce, mostra o nome e volta."""
+        if self.big or self._typing:
+            return
+        self._intro = time.time()
+        self._animate()
+        self._intro_timer.start()
+
+    def _end_intro(self) -> None:
+        self._intro = 0.0
+        self._animate()
+
+    def _tone(self) -> QColor | None:
+        if self.big and self._kind() == "claude":
+            return TONES.get(self.cards[self.index]["data"].get("tone"))
+        return None
 
     # ── API para o resto do Igris
     def set_state(self, s: str) -> None:
@@ -252,6 +350,7 @@ class Ilha(QWidget):
         QLineEdit.keyPressEvent(self.type_input, e)
 
     def expand(self) -> None:
+        self._intro = 0.0
         if self._typing:
             self.stop_typing()
         if not self.big:
@@ -310,7 +409,11 @@ class Ilha(QWidget):
             return BIG_W, BIG_H.get(kind, BIG_H_DEFAULT)
         if self._typing:
             return TYPE_W, TYPE_H
-        return (PILL_HOVER_W if self._wide else PILL_W), PILL_H
+        if self._intro:
+            return INTRO_W, INTRO_H
+        if self._wide:
+            return PILL_HOVER_W, PILL_H
+        return (LIVE_W if self._live else PILL_W), PILL_H
 
     def _target(self) -> QRect:
         g = self._screen().availableGeometry()   # sem a barra de menus
@@ -393,6 +496,10 @@ class Ilha(QWidget):
             self.news.set_data(c["data"]); self.stack.setCurrentWidget(self.news)
             self.open_btn.hide()
             return
+        if kind == "claude":
+            self.claude.set_data(c["data"]); self.stack.setCurrentWidget(self.claude)
+            self.open_btn.hide()
+            return
         if kind == "chart":
             self.chart.set_data(c["data"]); self.stack.setCurrentWidget(self.chart)
             self.open_btn.show()
@@ -412,6 +519,7 @@ class Ilha(QWidget):
         if not self._pinned:
             self._pinned = True
             QTimer.singleShot(0, self._pin_everywhere)
+            QTimer.singleShot(400, self.intro)
 
     def _pin_everywhere(self) -> None:
         try:
@@ -450,7 +558,14 @@ class Ilha(QWidget):
         p.fillRect(r, g); p.restore()
         theme.paint_glass(p, r, radius, tint=QColor(0, 0, 0, 0), strength=0.8)
         flash = max(0.0, 1.0 - (time.time() - self._flash) / 1.2) if self._flash else 0.0
-        edge = QColor(theme.ACCENT)
+        tone = self._tone()
+        if tone is not None:   # brilho do cartão do Claude: verde (pronto) ou laranja (esperando)
+            p.save(); p.setClipPath(path)
+            pulse = 0.75 + 0.25 * math.sin(time.time() * 3)
+            g2 = QRadialGradient(QPointF(r.center().x(), r.bottom() + r.height() * 0.15), r.width() * 0.62)
+            c0 = QColor(tone); c0.setAlpha(int(95 * pulse)); g2.setColorAt(0, c0); g2.setColorAt(1, QColor(0, 0, 0, 0))
+            p.fillRect(r, g2); p.restore()
+        edge = QColor(tone if tone is not None else theme.ACCENT)
         edge.setAlpha(int(min(255, (150 if self._hover or self._dragging else 105) + 100 * flash)))
         p.setPen(QPen(edge, 1 + flash)); p.setBrush(Qt.BrushStyle.NoBrush); p.drawPath(path)
 
@@ -465,8 +580,56 @@ class Ilha(QWidget):
             pen = QPen(run, 1.6); pen.setDashPattern([18, 120]); pen.setDashOffset(-t * 60)
             p.setPen(pen); p.setBrush(Qt.BrushStyle.NoBrush); p.drawPath(path)
 
-        if self._typing:                    # escrevendo: olhos pequenos à esquerda
+        if self._intro:                     # boas-vindas estilo abertura de jogo
+            el = t - self._intro
+            out = max(0.0, min(1.0, 1 - (el - 2.0) / 0.5))          # some no fim
+            sub = "bem-vindo ao"                                    # digitando
+            n = min(len(sub), int(el / 0.045))
+            f = QFont("Snell Roundhand"); f.setPointSize(19); f.setItalic(True); p.setFont(f)
+            p.setPen(QColor(255, 255, 255, int(210 * out)))
+            p.drawText(QRectF(r.left(), r.top() + 6, r.width(), 30), Qt.AlignmentFlag.AlignCenter, sub[:n])
+            f = QFont(); f.setPointSize(17); f.setBold(True); p.setFont(f)
+            fm = p.fontMetrics(); word = "IGRIS"; gap = 5
+            total = sum(fm.horizontalAdvance(ch) for ch in word) + gap * (len(word) - 1)
+            x = r.center().x() - total / 2; base = r.top() + 58
+            for i, ch in enumerate(word):                           # cada letra cai com brilho
+                k = max(0.0, min(1.0, (el - 0.55 - i * 0.12) / 0.28))
+                e = 1 - (1 - k) ** 3
+                w = fm.horizontalAdvance(ch)
+                if k > 0:
+                    p.save(); p.translate(x + w / 2, base - 6); sc = 2.4 - 1.4 * e; p.scale(sc, sc)
+                    glow = QColor(theme.ACCENT); glow.setAlpha(int(120 * (1 - e) * out + 40 * out))
+                    p.setPen(glow)
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        p.drawText(QPointF(-w / 2 + dx, 6 + dy), ch)
+                    c = QColor(255, 255, 255).toRgb() if k < 1 else QColor(theme.ACCENT)
+                    c.setAlpha(int(255 * e * out)); p.setPen(c)
+                    p.drawText(QPointF(-w / 2, 6), ch); p.restore()
+                x += w + gap
+            if 1.3 < el < 1.9:                                      # brilho passando
+                sx = r.left() + (el - 1.3) / 0.6 * r.width()
+                sh = QLinearGradient(sx - 40, 0, sx + 40, 0)
+                sh.setColorAt(0, QColor(255, 255, 255, 0)); sh.setColorAt(0.5, QColor(255, 255, 255, 60))
+                sh.setColorAt(1, QColor(255, 255, 255, 0))
+                p.save(); p.setClipPath(path); p.fillRect(r, sh); p.restore()
+        elif self._typing:                  # escrevendo: olhos pequenos à esquerda
             self._eyes(p, QPointF(r.left() + 20, r.center().y()), 5, 9)
+        elif collapsed and self._live and not self.pill_ctl.isVisible():   # status ao vivo do Claude Code
+            s = self._live[0]
+            self._eyes(p, QPointF(r.left() + 30, r.center().y()), 5, 9)
+            dot = TONES["wait"] if s["status"] == "wait" else TONES["done"]
+            p.setPen(Qt.PenStyle.NoPen); p.setBrush(dot)
+            p.drawEllipse(QPointF(r.left() + 54, r.center().y()), 3, 3)
+            f = QFont(); f.setPointSize(11); f.setBold(True); p.setFont(f)
+            p.setPen(QColor(255, 255, 255, 230))
+            name = s["project"] + (f" +{len(self._live) - 1}" if len(self._live) > 1 else "")
+            fm = p.fontMetrics(); nw = fm.horizontalAdvance(name)
+            p.drawText(QPointF(r.left() + 63, r.center().y() + 4), name)
+            f.setBold(False); p.setFont(f); p.setPen(QColor(255, 255, 255, 150))
+            room = int(r.width() - 63 - nw - 14 - 40)
+            p.drawText(QPointF(r.left() + 63 + nw + 8, r.center().y() + 4),
+                       p.fontMetrics().elidedText(s["detail"], Qt.TextElideMode.ElideRight, room))
+            self._wave(p, r.right() - 34, r.center().y(), 22, 14)
         elif collapsed:                     # recolhida: só os olhos no meio
             right = self.pill_ctl.width() + 16 if self.pill_ctl.isVisible() else 0
             cx = r.left() + (r.width() - right) / 2
@@ -481,6 +644,8 @@ class Ilha(QWidget):
                 elif self.cards:                # ponto: tem cartão no quadro
                     p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor(theme.ACCENT))
                     p.drawEllipse(QPointF(x - 4, r.center().y()), 3, 3)
+        elif tone is not None:              # cartão do Claude: pet grande à esquerda
+            self._eyes(p, QPointF(r.left() + 46, r.top() + 90), 7, 13)
         else:                               # expandida: olhos pequenos no cabeçalho
             self._eyes(p, QPointF(r.left() + 24, r.top() + 22), 5, 9)
         p.end()

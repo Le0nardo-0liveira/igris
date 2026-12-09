@@ -280,11 +280,17 @@ def url(with_token: bool = True) -> str:
     return f"http://{lan_ip()}:{port}/" + (f"?t={token()}" if with_token else "")
 
 
+_TAILSCALE_V4 = ipaddress.ip_network("100.64.0.0/10")  # rede privada do Tailscale (CGNAT)
+_TAILSCALE_V6 = ipaddress.ip_network("fd7a:115c:a1e0::/48")
+
+
 def _private(ip: str) -> bool:
     try:
         a = ipaddress.ip_address(ip.split("%")[0])
         if getattr(a, "ipv4_mapped", None):
             a = a.ipv4_mapped
+        if a in (_TAILSCALE_V4 if a.version == 4 else _TAILSCALE_V6):
+            return True
         return a.is_private or a.is_loopback or a.is_link_local
     except ValueError:
         return False

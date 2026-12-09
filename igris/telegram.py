@@ -72,6 +72,15 @@ class Bot:
         with open(path, "rb") as f:
             self.call("sendPhoto", http_timeout=60, files={"photo": f}, chat_id=chat, caption=caption[:1000])
 
+    def send_voice(self, chat: int, path: str | Path, caption: str = "") -> None:
+        with open(path, "rb") as f:
+            self.call("sendVoice", http_timeout=60, files={"voice": f}, chat_id=chat, caption=caption[:1000])
+
+    def send_audio(self, chat: int, path: str | Path, caption: str = "") -> None:
+        with open(path, "rb") as f:
+            self.call("sendAudio", http_timeout=60, files={"audio": (Path(path).name, f)}, chat_id=chat,
+                      caption=caption[:1000], title="Recado do Igris")
+
     def download(self, file_id: str) -> tuple[bytes, str]:
         info = self.call("getFile", file_id=file_id)
         url = f"https://api.telegram.org/file/bot{self.token}/{info['file_path']}"
@@ -137,7 +146,12 @@ class Bot:
             return
         if user.get("id") != owner or m["chat"].get("type") != "private":
             diag.event("telegram recusado", f"ID {user.get('id')} @{user.get('username', '')}")
-            self.send(chat, "Não autorizado.")
+            if m["chat"].get("type") == "private":
+                save_contact(user)
+                self.send(chat, "Oi! Sou o Igris. Agora posso te mandar recados de áudio. "
+                                "Só obedeço ao meu dono, então não respondo comandos. 🙂")
+            else:
+                self.send(chat, "Não autorizado.")
             return
         self.jobs.put(m)
 
@@ -298,6 +312,43 @@ def stop() -> None:
         if _bot:
             _bot.stop()
             _bot = None
+
+
+# ── contatos (amigos que deram /start no bot) ──────────────────────────────
+CONTACTS = DATA / "telegram_contacts.json"
+
+
+def contacts() -> list[dict]:
+    import json
+    try:
+        return json.loads(CONTACTS.read_text())
+    except Exception:
+        return []
+
+
+def save_contact(user: dict) -> bool:
+    """Guarda quem mandou mensagem ao bot (para o Igris poder mandar áudio). True se novo."""
+    import json
+    uid = user.get("id")
+    if not uid:
+        return False
+    items = contacts()
+    name = " ".join(x for x in (user.get("first_name"), user.get("last_name")) if x) or str(uid)
+    for c in items:
+        if c["id"] == uid:
+            c.update(nome=name, usuario=user.get("username", ""))
+            break
+    else:
+        items.append({"id": uid, "nome": name, "usuario": user.get("username", "")})
+        _log(f"📇 Telegram: novo contato {name}")
+        CONTACTS.write_text(json.dumps(items, ensure_ascii=False, indent=1))
+        return True
+    CONTACTS.write_text(json.dumps(items, ensure_ascii=False, indent=1))
+    return False
+
+
+def bot() -> "Bot | None":
+    return _bot if _bot and _bot.running else None
 
 
 def notify(text: str, image: str | None = None) -> bool:
